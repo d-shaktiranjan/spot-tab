@@ -15,4 +15,4 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Search `close` or `group` to find tab commands. **Close other tabs** and **Close tabs to the right** run immediately from the tab marked **Current**, the one that opened Spot Tab. Both keep pinned tabs and stay within that window. For actions on a specific result, highlight it and press **Shift Enter**, or right-click it.
 - **Remove tab from group** acts on the **Current** tab and is disabled when that tab has no group. The palette dismisses after a tab action succeeds.
 - Press **Esc** or press **Backspace** with an empty search field to go back one step. Press **Esc** at the top level to dismiss.
-- Regular webpages use an in-page overlay. Browser pages and sites that block the overlay use a small separate window with the browser’s title bar.
+- The shortcut opens an overlay on regular webpages. The toolbar button and protected pages such as New Tab use the browser’s toolbar popup. Browsers that cannot open the popup from a shortcut use a temporary tab in the same window.

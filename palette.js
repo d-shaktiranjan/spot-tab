@@ -1,7 +1,7 @@
 import { defaultKeywords, findTabs, getTabHost, newTabAction } from './search.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
-if (!launch) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
+if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
 
 const byId = id => document.getElementById(id);
 const search = byId('search');
@@ -9,7 +9,10 @@ const results = byId('results');
 const path = byId('path');
 const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
-const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
+const { tabId: sourceTabId, windowId: sourceWindowId, overlay, toolbar } = launch;
+const paletteUrl = chrome.runtime.getURL('palette.html');
+document.body.classList.toggle('toolbar-popup', Boolean(toolbar));
+document.body.classList.toggle('palette-tab', Boolean(launch.paletteTabId));
 
 let tabs = [];
 let groups = [];
@@ -21,6 +24,10 @@ let sizeRevision = 0;
 const steps = [];
 
 async function dismiss() {
+  if (toolbar) {
+    window.close();
+    return;
+  }
   await chrome.runtime.sendMessage({ type: 'palette-close' }).catch(() => {});
   if (!overlay) window.close();
 }
@@ -30,8 +37,12 @@ async function refresh() {
     chrome.windows.getAll({ windowTypes: ['normal'] }), chrome.tabs.query({}), chrome.tabGroups.query({})
   ]);
   const visible = new Set(windows.filter(window => window.incognito === privateWindow).map(window => window.id));
-  tabs = allTabs.filter(tab => visible.has(tab.windowId));
+  tabs = allTabs.filter(tab => visible.has(tab.windowId) && !isPaletteTab(tab));
   groups = allGroups.filter(group => visible.has(group.windowId));
+}
+
+function isPaletteTab(tab) {
+  return (tab.pendingUrl || tab.url)?.startsWith(paletteUrl + '?');
 }
 
 function label(tab) {
@@ -45,9 +56,12 @@ function status(text = '') {
 }
 
 function resize() {
-  if (!overlay) return;
   const height = 79 + entries.length * 42 + (message.hidden ? 0 : message.offsetHeight);
-  chrome.runtime.sendMessage({ type: 'palette-size', height, revision: ++sizeRevision }).catch(() => {});
+  if (overlay) {
+    chrome.runtime.sendMessage({ type: 'palette-size', height, revision: ++sizeRevision }).catch(() => {});
+  } else {
+    document.body.style.setProperty('--palette-height', `${Math.max(110, Math.min(404, height))}px`);
+  }
 }
 
 function groupTitle(group) {
@@ -163,10 +177,14 @@ function tabActions(entry) {
   ], query));
 }
 
-async function focusTab(id) {
-  const active = await chrome.tabs.update(id, { active: true });
-  await chrome.windows.update(active.windowId, { focused: true });
+async function completeNavigation(message) {
+  const result = await chrome.runtime.sendMessage({ ...message, windowId: sourceWindowId });
+  if (!result?.ok) throw new Error(result?.error || 'Could not complete that action.');
   await dismiss();
+}
+
+function focusTab(tabId) {
+  return completeNavigation({ type: 'palette-switch-tab', tabId });
 }
 
 async function closeTab(tab) {
@@ -178,7 +196,7 @@ async function closeFromCurrentTab(right) {
   const windowTabs = await chrome.tabs.query({ windowId: sourceWindowId });
   const anchor = windowTabs.find(tab => tab.id === sourceTabId);
   if (!anchor) throw new Error('The tab that opened Spot Tab moved or closed.');
-  const ids = windowTabs.filter(item => item.id !== anchor.id && !item.pinned &&
+  const ids = windowTabs.filter(item => item.id !== anchor.id && !item.pinned && !isPaletteTab(item) &&
     (!right || item.index > anchor.index)).map(item => item.id);
   if (ids.length) await chrome.tabs.remove(ids);
   await dismiss();
@@ -211,27 +229,8 @@ async function ungroupCurrentTab() {
   await dismiss();
 }
 
-async function openDestination(action, groupId) {
-  const group = groupId === undefined ? undefined : await chrome.tabGroups.get(groupId);
-  const source = await chrome.windows.get(sourceWindowId).catch(() => null);
-  const windowId = group?.windowId ?? (source?.type === 'normal' ? source.id : undefined);
-  let tab;
-  try {
-    if (windowId !== undefined) {
-      tab = await chrome.tabs.create({ windowId, active: false });
-    } else {
-      const created = await chrome.windows.create({ incognito: privateWindow });
-      tab = created.tabs[0];
-    }
-    if (group) await chrome.tabs.group({ groupId, tabIds: tab.id });
-    await chrome.tabs.update(tab.id, { active: true, url: action.url });
-    if (action.query) await chrome.search.query({ tabId: tab.id, text: action.query });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } catch (error) {
-    if (tab) await chrome.tabs.remove(tab.id).catch(() => {});
-    throw error;
-  }
-  await dismiss();
+function openDestination(action, groupId) {
+  return completeNavigation({ type: 'palette-open-tab', action, groupId });
 }
 
 function makeIcon(entry) {

@@ -1,5 +1,4 @@
 const paletteUrl = chrome.runtime.getURL('palette.html');
-const fallbackKey = chrome.extension.inIncognitoContext ? 'privatePaletteWindow' : 'paletteWindow';
 let opening = Promise.resolve();
 
 function launch(tab) {
@@ -75,24 +74,18 @@ function mountOverlay(url) {
 }
 
 async function openPalette(tab) {
-  const source = tab
-    ? await chrome.windows.get(tab.windowId).catch(() => chrome.windows.getLastFocused())
-    : await chrome.windows.getLastFocused();
-  const { [fallbackKey]: savedId } = await chrome.storage.session.get(fallbackKey);
-  const existing = savedId === undefined ? null :
-    await chrome.windows.get(savedId, { populate: true }).catch(() => null);
-  if (existing?.tabs?.some(item => (item.pendingUrl || item.url)?.startsWith(paletteUrl + '?'))) {
-    if (source.id === savedId) await chrome.windows.remove(savedId);
-    else await chrome.windows.update(savedId, { focused: true });
+  const [active] = tab ? [tab] : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!active) return;
+  if (isPaletteTab(active)) {
+    await chrome.tabs.remove(active.id);
     return;
   }
 
-  const active = tab ?? (await chrome.tabs.query({ windowId: source.id, active: true }))[0];
-  let token = crypto.randomUUID();
+  const token = crypto.randomUUID();
   const url = new URL(paletteUrl);
   url.searchParams.set('token', token);
-  const launch = { tabId: active?.id, windowId: source.id, overlay: true };
-  let key = `palette:${token}`;
+  const launch = { tabId: active.id, windowId: active.windowId, overlay: true };
+  const key = `palette:${token}`;
   await chrome.storage.session.set({ [key]: launch });
 
   try {
@@ -100,30 +93,63 @@ async function openPalette(tab) {
       target: { tabId: active.id }, func: mountOverlay, args: [url.href]
     });
     if (result.result === 'opened') return;
-    await chrome.storage.session.remove(key);
-    if (result.result === 'closed') return;
+    if (result.result === 'closed') {
+      await chrome.storage.session.remove(key);
+      return;
+    }
   } catch {
-    // Internal pages and sites where injection is blocked use the same palette in a window.
-    await chrome.storage.session.remove(key);
+    // Browser pages and sites that block injection use the toolbar popup.
   }
+  await chrome.storage.session.remove(key);
 
-  token = crypto.randomUUID();
-  key = `palette:${token}`;
-  url.searchParams.set('token', token);
-  await chrome.storage.session.set({ [key]: { ...launch, overlay: false } });
-  const width = 620;
-  const height = 454;
   try {
-    const palette = await chrome.windows.create({
-      url: url.href, type: 'popup', focused: true, incognito: source.incognito, width, height,
-      left: Math.round(source.left + (source.width - width) / 2),
-      top: Math.round(source.top + (source.height - height) / 2)
-    });
-    await chrome.storage.session.set({ [fallbackKey]: palette.id });
+    await chrome.action.openPopup({ windowId: active.windowId });
+  } catch {
+    // Older browsers can still show the palette in the current browser window.
+    const fallback = await chrome.tabs.create({ windowId: active.windowId, active: false });
+    const fallbackToken = crypto.randomUUID();
+    const fallbackKey = `palette:${fallbackToken}`;
+    url.searchParams.set('token', fallbackToken);
+    try {
+      await chrome.storage.session.set({
+        [fallbackKey]: { ...launch, overlay: false, paletteTabId: fallback.id }
+      });
+      await chrome.tabs.update(fallback.id, { active: true, url: url.href });
+    } catch (error) {
+      await chrome.tabs.remove(fallback.id).catch(() => {});
+      await chrome.storage.session.remove(fallbackKey);
+      throw error;
+    }
+  }
+}
+
+function isPaletteTab(tab) {
+  return (tab.pendingUrl || tab.url)?.startsWith(paletteUrl + '?');
+}
+
+async function openDestination(windowId, action, groupId) {
+  const group = groupId === undefined ? undefined : await chrome.tabGroups.get(groupId);
+  let tab;
+  try {
+    tab = await chrome.tabs.create({ windowId: group?.windowId ?? windowId, active: false });
+    if (group) await chrome.tabs.group({ groupId, tabIds: tab.id });
+    await chrome.tabs.update(tab.id, { active: true, url: action.url });
+    if (action.query) await chrome.search.query({ tabId: tab.id, text: action.query });
+    await chrome.windows.update(tab.windowId, { focused: true });
   } catch (error) {
-    await chrome.storage.session.remove(key);
+    if (tab) await chrome.tabs.remove(tab.id).catch(() => {});
     throw error;
   }
+}
+
+async function runPaletteAction(message, launch) {
+  if (message.type === 'palette-switch-tab') {
+    const tab = await chrome.tabs.update(message.tabId, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } else {
+    await openDestination(launch.windowId, message.action, message.groupId);
+  }
+  return { ok: true };
 }
 
 async function paletteMessage(message, sender) {
@@ -134,12 +160,23 @@ async function paletteMessage(message, sender) {
     return;
   }
 
+  if (sender.url === paletteUrl && !sender.tab) {
+    if (message.type === 'palette-init') {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (tab) return { tabId: tab.id, windowId: tab.windowId, toolbar: true };
+    }
+    if (message.type === 'palette-switch-tab' || message.type === 'palette-open-tab') {
+      return runPaletteAction(message, { windowId: message.windowId });
+    }
+    return;
+  }
+
   if (!sender.url?.startsWith(paletteUrl + '?')) return;
   const token = new URL(sender.url).searchParams.get('token');
   const key = `palette:${token}`;
   const { [key]: launch } = await chrome.storage.session.get(key);
   if (!launch || (launch.overlay ? sender.tab?.id !== launch.tabId || sender.frameId === 0 :
-    sender.tab?.windowId === launch.windowId || sender.frameId !== 0)) return;
+    sender.tab?.id !== launch.paletteTabId || sender.frameId !== 0)) return;
 
   if (message.type === 'palette-init') {
     if (launch.overlay) {
@@ -155,25 +192,29 @@ async function paletteMessage(message, sender) {
   if (message.type === 'palette-close') {
     await chrome.storage.session.remove(key);
     if (launch.overlay) await chrome.tabs.sendMessage(launch.tabId, { type: 'dismiss-overlay' }).catch(() => {});
+    else await chrome.tabs.remove(launch.paletteTabId).catch(() => {});
+  }
+  if (message.type === 'palette-switch-tab' || message.type === 'palette-open-tab') {
+    return runPaletteAction(message, launch);
   }
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (!['palette-init', 'palette-close', 'palette-size', 'overlay-detached'].includes(message.type)) return;
-  paletteMessage(message, sender).then(respond, () => respond());
+  if (!['palette-init', 'palette-close', 'palette-size', 'palette-switch-tab', 'palette-open-tab',
+    'overlay-detached'].includes(message.type)) return;
+  paletteMessage(message, sender).then(respond, error => respond({ error: error.message }));
   return true;
 });
 async function forgetTab(tabId) {
   const records = await chrome.storage.session.get(null);
   const keys = Object.entries(records).filter(([key, data]) =>
-    key.startsWith('palette:') && data.tabId === tabId
+    key.startsWith('palette:') && (data.paletteTabId === tabId || (data.overlay && data.tabId === tabId))
   ).map(([key]) => key);
   await chrome.storage.session.remove(keys);
 }
 chrome.tabs.onRemoved.addListener(tabId => {
   forgetTab(tabId).catch(() => {});
 });
-chrome.action.onClicked.addListener(launch);
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'open-spot-tab') launch(tab);
 });

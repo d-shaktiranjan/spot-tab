@@ -22,6 +22,20 @@ button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(
   background: #191920;
 }
 
+.toolbar-popup .palette {
+  width: 620px;
+  height: var(--palette-height, 360px);
+}
+
+.palette-tab .palette {
+  width: min(620px, calc(100vw - 24px));
+  height: min(var(--palette-height, 360px), calc(88dvh - 12px));
+  margin: min(12dvh, 120px) auto 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+
 .search-box {
   display: flex;
   align-items: center;
