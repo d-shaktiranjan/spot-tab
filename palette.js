@@ -9,10 +9,9 @@ const results = byId('results');
 const path = byId('path');
 const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
-const { tabId: sourceTabId, windowId: sourceWindowId, overlay, toolbar } = launch;
+const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 const paletteUrl = chrome.runtime.getURL('palette.html');
-document.body.classList.toggle('toolbar-popup', Boolean(toolbar));
-document.body.classList.toggle('palette-tab', Boolean(launch.paletteTabId));
+document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
 let groups = [];
@@ -24,12 +23,11 @@ let sizeRevision = 0;
 const steps = [];
 
 async function dismiss() {
-  if (toolbar) {
+  if (!overlay) {
     window.close();
     return;
   }
   await chrome.runtime.sendMessage({ type: 'palette-close' }).catch(() => {});
-  if (!overlay) window.close();
 }
 
 async function refresh() {

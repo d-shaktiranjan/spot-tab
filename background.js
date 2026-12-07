@@ -31,11 +31,13 @@ function mountOverlay(url) {
   for (const [name, value] of Object.entries(styles)) host.style.setProperty(name, value, 'important');
   const shadow = host.attachShadow({ mode: 'closed' });
   const frame = document.createElement('iframe');
+  const top = 'min(20dvh, max(12px, calc(100dvh - 420px)))';
+  const availableHeight = `calc(100dvh - ${top} - 12px)`;
   let sizeRevision = 0;
   frame.title = 'Spot Tab';
   frame.referrerPolicy = 'no-referrer';
-  frame.style.cssText = 'width:min(620px,calc(100vw - 24px));height:min(404px,calc(100vh - 36px));' +
-    'margin-top:min(16vh,max(12px,calc(100vh - 420px)));border:0;border-radius:15px;' +
+  frame.style.cssText = `width:min(620px,calc(100vw - 24px));height:min(404px,${availableHeight});` +
+    `margin-top:${top};border:0;border-radius:15px;` +
     'box-shadow:0 18px 64px #0008;background:#191920;';
   frame.src = url;
   shadow.append(frame);
@@ -51,14 +53,14 @@ function mountOverlay(url) {
   }
 
   function onMessage(message) {
-    if (message.type === 'dismiss-overlay') close();
+    if (message.type === 'dismiss-overlay' && message.token === token) close();
     if (message.type === 'overlay-ready' && message.token === token) {
       clearTimeout(timeout);
       ready('opened');
     }
     if (message.type === 'overlay-size' && message.token === token && message.revision > sizeRevision) {
       sizeRevision = message.revision;
-      frame.style.height = `min(${Math.max(110, Math.min(404, message.height))}px, calc(100vh - 36px))`;
+      frame.style.height = `min(${Math.max(110, Math.min(404, message.height))}px, ${availableHeight})`;
     }
   }
 
@@ -76,10 +78,6 @@ function mountOverlay(url) {
 async function openPalette(tab) {
   const [active] = tab ? [tab] : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!active) return;
-  if (isPaletteTab(active)) {
-    await chrome.tabs.remove(active.id);
-    return;
-  }
 
   const token = crypto.randomUUID();
   const url = new URL(paletteUrl);
@@ -102,29 +100,13 @@ async function openPalette(tab) {
   }
   await chrome.storage.session.remove(key);
 
+  await chrome.action.setPopup({ tabId: active.id, popup: 'palette.html' });
   try {
     await chrome.action.openPopup({ windowId: active.windowId });
   } catch {
-    // Older browsers can still show the palette in the current browser window.
-    const fallback = await chrome.tabs.create({ windowId: active.windowId, active: false });
-    const fallbackToken = crypto.randomUUID();
-    const fallbackKey = `palette:${fallbackToken}`;
-    url.searchParams.set('token', fallbackToken);
-    try {
-      await chrome.storage.session.set({
-        [fallbackKey]: { ...launch, overlay: false, paletteTabId: fallback.id }
-      });
-      await chrome.tabs.update(fallback.id, { active: true, url: url.href });
-    } catch (error) {
-      await chrome.tabs.remove(fallback.id).catch(() => {});
-      await chrome.storage.session.remove(fallbackKey);
-      throw error;
-    }
+    // Browsers without openPopup still support opening it from the toolbar.
+    await chrome.action.setTitle({ tabId: active.id, title: 'Click to open Spot Tab on this page' });
   }
-}
-
-function isPaletteTab(tab) {
-  return (tab.pendingUrl || tab.url)?.startsWith(paletteUrl + '?');
 }
 
 async function openDestination(windowId, action, groupId) {
@@ -163,7 +145,7 @@ async function paletteMessage(message, sender) {
   if (sender.url === paletteUrl && !sender.tab) {
     if (message.type === 'palette-init') {
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      if (tab) return { tabId: tab.id, windowId: tab.windowId, toolbar: true };
+      if (tab) return { tabId: tab.id, windowId: tab.windowId, overlay: false };
     }
     if (message.type === 'palette-switch-tab' || message.type === 'palette-open-tab') {
       return runPaletteAction(message, { windowId: message.windowId });
@@ -175,24 +157,20 @@ async function paletteMessage(message, sender) {
   const token = new URL(sender.url).searchParams.get('token');
   const key = `palette:${token}`;
   const { [key]: launch } = await chrome.storage.session.get(key);
-  if (!launch || (launch.overlay ? sender.tab?.id !== launch.tabId || sender.frameId === 0 :
-    sender.tab?.id !== launch.paletteTabId || sender.frameId !== 0)) return;
+  if (!launch || sender.tab?.id !== launch.tabId || !sender.frameId) return;
 
   if (message.type === 'palette-init') {
-    if (launch.overlay) {
-      chrome.tabs.sendMessage(launch.tabId, { type: 'overlay-ready', token }, { frameId: 0 }).catch(() => {});
-    }
+    chrome.tabs.sendMessage(launch.tabId, { type: 'overlay-ready', token }, { frameId: 0 }).catch(() => {});
     return launch;
   }
-  if (message.type === 'palette-size' && launch.overlay) {
+  if (message.type === 'palette-size') {
     const { height, revision } = message;
     await chrome.tabs.sendMessage(launch.tabId, { type: 'overlay-size', token, height, revision },
       { frameId: 0 }).catch(() => {});
   }
   if (message.type === 'palette-close') {
     await chrome.storage.session.remove(key);
-    if (launch.overlay) await chrome.tabs.sendMessage(launch.tabId, { type: 'dismiss-overlay' }).catch(() => {});
-    else await chrome.tabs.remove(launch.paletteTabId).catch(() => {});
+    await chrome.tabs.sendMessage(launch.tabId, { type: 'dismiss-overlay', token }, { frameId: 0 }).catch(() => {});
   }
   if (message.type === 'palette-switch-tab' || message.type === 'palette-open-tab') {
     return runPaletteAction(message, launch);
@@ -208,13 +186,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 async function forgetTab(tabId) {
   const records = await chrome.storage.session.get(null);
   const keys = Object.entries(records).filter(([key, data]) =>
-    key.startsWith('palette:') && (data.paletteTabId === tabId || (data.overlay && data.tabId === tabId))
+    key.startsWith('palette:') && data.tabId === tabId
   ).map(([key]) => key);
   await chrome.storage.session.remove(keys);
 }
 chrome.tabs.onRemoved.addListener(tabId => {
   forgetTab(tabId).catch(() => {});
 });
+chrome.action.onClicked.addListener(launch);
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'open-spot-tab') launch(tab);
 });
