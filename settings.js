@@ -1,5 +1,4 @@
 import { defaultKeywords, webUrl } from './search.js';
-import { connectPermission, getContainers, saveConnection } from './containers.js';
 
 const byId = id => document.getElementById(id);
 const fields = byId('keyword-fields');
@@ -48,25 +47,6 @@ const commands = await chrome.commands.getAll();
 if (!commands.find(item => item.name === 'open-spot-tab')?.shortcut) {
   byId('shortcut-status').textContent = 'No shortcut is assigned. Set one in your browser.';
 }
-if (isBrave && !chrome.extension.inIncognitoContext) {
-  byId('container-settings').hidden = false;
-  const status = byId('container-status');
-  getContainers().then(items => {
-    status.textContent = `Connected · ${items.length} containers`;
-  }).catch(() => {});
-  byId('connect-containers').addEventListener('submit', async event => {
-    event.preventDefault();
-    const code = byId('connection-code');
-    try {
-      if (!await connectPermission()) return;
-      const items = await saveConnection(code.value);
-      code.value = '';
-      status.textContent = `Connected · ${items.length} containers`;
-    } catch (error) {
-      status.textContent = error.message;
-    }
-  });
-}
 
 byId('keyword-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -104,4 +84,3 @@ byId('keyword-form').addEventListener('submit', async event => {
     if (save) save.disabled = false;
   }
 });
-

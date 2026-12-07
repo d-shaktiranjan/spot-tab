@@ -1,5 +1,4 @@
 import { defaultKeywords, findTabs, getTabHost, newTabAction } from './search.js';
-import { createContainerTab, getContainers } from './containers.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
 if (!launch) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
@@ -14,10 +13,7 @@ const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 
 let tabs = [];
 let groups = [];
-let containers = [];
-let containerStatus = '';
 let keywords = defaultKeywords;
-let isBrave = false;
 let entries = [];
 let selected = 0;
 let busy = false;
@@ -36,15 +32,6 @@ async function refresh() {
   const visible = new Set(windows.filter(window => window.incognito === privateWindow).map(window => window.id));
   tabs = allTabs.filter(tab => visible.has(tab.windowId));
   groups = allGroups.filter(group => visible.has(group.windowId));
-}
-
-async function loadContainers() {
-  try {
-    containers = await getContainers();
-    containerStatus = containers.length ? '' : 'No containers found in this Brave profile.';
-  } catch (error) {
-    containerStatus = error.message;
-  }
 }
 
 function label(tab) {
@@ -100,36 +87,18 @@ function tabRows(query, makeRow) {
 }
 
 function settingsRow() {
-  return command('Spot Tab settings', 'Keyboard shortcut, keywords, and Brave Containers', async () => {
+  return command('Spot Tab settings', 'Keyboard shortcut and launch keywords', async () => {
     await openDestination({ url: chrome.runtime.getURL('settings.html') });
   }, { icon: '›' });
 }
 
-function containerRows(filter, action = {}) {
-  if (!containers.length) return [settingsRow()];
-  return filterRows(containers.map(container =>
-    command(container.name, 'Brave container', () => destinationChoices(action, container), { icon: '◉' })
-  ), filter);
-}
-
-function destinationChoices(action, container) {
-  const target = container?.name ?? 'Tab group';
-  enterStep(target, 'Find a group…', query => {
+function destinationChoices(action) {
+  enterStep('Tab group', 'Find a group…', query => {
     const rows = groups.map(group => command(groupTitle(group),
       group.windowId === sourceWindowId ? 'Group · This window' : 'Group · Another window',
-      () => openDestination(action, group.id, container), { icon: '▤' }));
-    if (container) {
-      rows.unshift(command('Open without a group', `New tab in ${container.name}`,
-        () => openDestination(action, undefined, container), { icon: '+' }));
-    }
+      () => openDestination(action, group.id), { icon: '▤' }));
     return filterRows(rows, query);
   }, 'No matching groups');
-}
-
-function chooseContainer(action = {}) {
-  enterStep('Container', 'Find a container…', query => containerRows(query, action),
-    containerStatus || 'No matching containers');
-  if (containerStatus) status(containerStatus);
 }
 
 function bulkCloseCommands() {
@@ -139,6 +108,13 @@ function bulkCloseCommands() {
     command('Close tabs to the right', 'From the current tab',
       () => closeFromCurrentTab(true), { destructive: true })
   ];
+}
+
+function ungroupCommand() {
+  const current = tabs.find(tab => tab.id === sourceTabId);
+  const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
+  return command('Remove tab from group', grouped ? 'Current tab' : 'Current tab is not in a group',
+    ungroupCurrentTab, { disabled: !grouped });
 }
 
 function currentRows(query) {
@@ -151,17 +127,9 @@ function currentRows(query) {
     ...bulkCloseCommands(),
     command('Open new tab in group', '', () => destinationChoices({})),
     command('Add tab to group', '', () => chooseTab('Add tab to group', addToGroup, tab => !tab.pinned)),
-    command('Remove tab from group', '', () => chooseTab('Remove tab from group', ungroup, tab => tab.groupId !== -1)),
+    ungroupCommand(),
     settingsRow()
   ];
-  if (isBrave && !privateWindow) {
-    const match = query.match(/^containers?(?:\s+(.*))?$/i);
-    if (match) {
-      if (containerStatus) status(containerStatus);
-      return containerRows(match[1] || '');
-    }
-    commands.unshift(command('Open in Brave container', '', () => chooseContainer(), { icon: '◉' }));
-  }
   const matchingCommands = query.trim() ? filterRows(commands, query) : [];
   return action.preferred || query.trim().toLowerCase() === 'new'
     ? [create, ...tabMatches, ...matchingCommands]
@@ -179,8 +147,7 @@ function tabActions(entry) {
     const { action } = entry;
     enterStep('New tab', 'Find an action…', query => filterRows([
       command('Open new tab', '', () => openDestination(action)),
-      command('Open in a group', '', () => destinationChoices(action)),
-      ...(isBrave && !privateWindow ? [command('Open in Brave container', '', () => chooseContainer(action))] : [])
+      command('Open in a group', '', () => destinationChoices(action))
     ], query));
     return;
   }
@@ -191,17 +158,9 @@ function tabActions(entry) {
     command('Close tab', '', () => closeTab(tab), { destructive: true }),
     ...bulkCloseCommands(),
     ...(tab.pinned ? [] : [command('Add tab to group', '', () => addToGroup(tab))]),
-    ...(tab.groupId === -1 ? [] : [command('Remove tab from group', '', () => ungroup(tab))]),
-    command('Open new tab in group', '', () => destinationChoices({})),
-    ...(isBrave && !privateWindow && /^https?:\/\//.test(tab.url) ?
-      [command('Open in Brave container', '', () => chooseContainer({ url: tab.url }))] : [])
+    ungroupCommand(),
+    command('Open new tab in group', '', () => destinationChoices({}))
   ], query));
-}
-
-async function refreshResults() {
-  await refresh();
-  if (steps.length) back();
-  else render(selected);
 }
 
 async function focusTab(id) {
@@ -212,7 +171,7 @@ async function focusTab(id) {
 
 async function closeTab(tab) {
   await chrome.tabs.remove(tab.id);
-  await refreshResults();
+  await dismiss();
 }
 
 async function closeFromCurrentTab(right) {
@@ -222,8 +181,7 @@ async function closeFromCurrentTab(right) {
   const ids = windowTabs.filter(item => item.id !== anchor.id && !item.pinned &&
     (!right || item.index > anchor.index)).map(item => item.id);
   if (ids.length) await chrome.tabs.remove(ids);
-  await refreshResults();
-  status(ids.length ? `Closed ${ids.length} ${ids.length === 1 ? 'tab' : 'tabs'}.` : 'No matching unpinned tabs.');
+  await dismiss();
 }
 
 function addToGroup(tab) {
@@ -239,26 +197,27 @@ async function assignGroup(tab, id) {
   if (current.pinned || current.windowId !== tab.windowId) throw new Error('The selected tab moved or is pinned.');
   const destination = id === undefined ? { createProperties: { windowId: tab.windowId } } : { groupId: id };
   await chrome.tabs.group({ tabIds: tab.id, ...destination });
-  await refreshResults();
+  await dismiss();
 }
 
-async function ungroup(tab) {
-  await chrome.tabs.ungroup(tab.id);
-  await refreshResults();
+async function ungroupCurrentTab() {
+  const current = await chrome.tabs.get(sourceTabId);
+  if (current.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) {
+    tabs = tabs.map(tab => tab.id === current.id ? current : tab);
+    render(selected);
+    return;
+  }
+  await chrome.tabs.ungroup(current.id);
+  await dismiss();
 }
 
-async function openDestination(action, groupId, container) {
+async function openDestination(action, groupId) {
   const group = groupId === undefined ? undefined : await chrome.tabGroups.get(groupId);
   const source = await chrome.windows.get(sourceWindowId).catch(() => null);
   const windowId = group?.windowId ?? (source?.type === 'normal' ? source.id : undefined);
   let tab;
   try {
-    if (container) {
-      tab = await createContainerTab(container);
-      if (windowId !== undefined && tab.windowId !== windowId) {
-        tab = await chrome.tabs.move(tab.id, { windowId, index: -1 });
-      }
-    } else if (windowId !== undefined) {
+    if (windowId !== undefined) {
       tab = await chrome.tabs.create({ windowId, active: false });
     } else {
       const created = await chrome.windows.create({ incognito: privateWindow });
@@ -299,6 +258,7 @@ function makeRow(entry, index) {
   row.id = `result-${index}`;
   row.dataset.index = index;
   row.setAttribute('role', 'option');
+  if (entry.disabled) row.setAttribute('aria-disabled', 'true');
   const text = document.createElement('span');
   text.className = 'result-details';
   const title = document.createElement('span');
@@ -354,11 +314,12 @@ function select(index) {
 }
 
 async function activate(index) {
-  if (busy || !entries[index]) return;
+  const entry = entries[index];
+  if (busy || !entry || entry.disabled) return;
   busy = true;
   status();
   try {
-    await entries[index].run();
+    await entry.run();
   } catch (error) {
     status(error.message || 'Could not complete that action.');
   } finally {
@@ -399,18 +360,17 @@ results.addEventListener('contextmenu', event => {
   }
 });
 
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (tabId !== sourceTabId || change.groupId === undefined) return;
+  tabs = tabs.map(item => item.id === tabId ? tab : item);
+  if (!busy) render(selected);
+});
+
 window.addEventListener('blur', () => window.setTimeout(() => {
   if (!document.hasFocus() && !busy) dismiss();
 }, 140));
 const stored = await chrome.storage.local.get('keywords');
 keywords = stored.keywords ?? defaultKeywords;
-isBrave = Boolean(await navigator.brave?.isBrave().catch(() => false));
-if (isBrave && !privateWindow) loadContainers().then(() => {
-  if (steps.at(-1)?.title === 'Container' || (!steps.length && /^containers?(?:\s|$)/i.test(search.value))) {
-    status();
-    render();
-  }
-});
 
 document.querySelector('.palette').hidden = false;
 search.focus();

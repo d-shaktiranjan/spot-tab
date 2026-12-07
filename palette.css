@@ -13,7 +13,7 @@
 body { margin: 0; }
 button, input { font: inherit; }
 button { color: inherit; cursor: pointer; }
-button:focus-visible, .keyword-row input:focus-visible, .container-connection input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .palette {
   height: 100dvh;
@@ -102,6 +102,7 @@ button:focus-visible, .keyword-row input:focus-visible, .container-connection in
 }
 .result:hover { background: #24232d; }
 .result[aria-selected="true"] { background: #2b2834; border-color: #453b45; }
+.result[aria-disabled="true"] { opacity: .6; cursor: default; }
 .result.destructive .result-title { color: #ffc4b9; }
 
 .mark {
@@ -131,7 +132,7 @@ button:focus-visible, .keyword-row input:focus-visible, .container-connection in
   font-size: 10px;
 }
 .result-hint { visibility: hidden; flex: none; font-size: 11px; color: var(--accent); }
-.result[aria-selected="true"] .result-hint { visibility: visible; }
+.result[aria-selected="true"]:not([aria-disabled="true"]) .result-hint { visibility: visible; }
 .message { margin: 0; padding: 8px 19px; border-top: 1px solid var(--line); color: var(--accent); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -145,10 +146,9 @@ button:focus-visible, .keyword-row input:focus-visible, .container-connection in
 .setting-row { padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #201e26; }
 .keyword-section { margin-top: 16px; }
 .keyword-section code { color: var(--accent); }
-.container-connection { display: flex; gap: 6px; margin-top: 8px; }
 #keyword-fields { display: grid; gap: 6px; margin-top: 10px; }
 .keyword-row { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(0, 4fr) 32px; gap: 6px; }
-.keyword-row input, .container-connection input {
+.keyword-row input {
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--line);
@@ -162,7 +162,7 @@ button:focus-visible, .keyword-row input:focus-visible, .container-connection in
 .small-button.primary:hover { background: #ffd0b0; }
 .small-button.remove { padding: 0; color: var(--muted); font-size: 17px; }
 .form-actions { margin-top: 9px; }
-#settings-status, #container-status { color: var(--accent); }
+#settings-status { color: var(--accent); }
 
 @media (max-width: 440px) {
   .search-box { padding-inline: 14px; }
