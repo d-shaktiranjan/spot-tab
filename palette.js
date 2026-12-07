@@ -330,12 +330,15 @@ search.addEventListener('input', () => {
   status();
   render();
 });
-search.addEventListener('keydown', event => {
+document.addEventListener('keydown', event => {
   if (event.isComposing || busy) return;
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    search.focus();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     select(selected + (event.key === 'ArrowDown' ? 1 : -1));
-  } else if (event.key === 'Enter') {
+  } else if (event.key === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
     if (event.repeat) return;
     if (event.shiftKey) tabActions(entries[selected]);
@@ -371,11 +374,12 @@ window.addEventListener('blur', () => window.setTimeout(() => {
 const stored = await chrome.storage.local.get('keywords');
 keywords = stored.keywords ?? defaultKeywords;
 
-document.querySelector('.palette').hidden = false;
-search.focus();
 try {
   await refresh();
   render();
 } catch {
   status('Could not load open tabs.');
 }
+document.querySelector('.palette').hidden = false;
+search.focus();
+resize();
