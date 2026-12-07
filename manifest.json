@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Spot Tab",
+  "version": "1.2.0",
+  "description": "Find and manage tabs, work with tab groups, and launch sites from a keyboard-first palette.",
+  "minimum_chrome_version": "104",
+  "incognito": "split",
+  "permissions": [
+    "tabs",
+    "storage",
+    "search",
+    "favicon",
+    "tabGroups",
+    "activeTab",
+    "scripting"
+  ],
+  "icons": {
+    "16": "icons/spot-16.png",
+    "32": "icons/spot-32.png",
+    "48": "icons/spot-48.png",
+    "128": "icons/spot-128.png"
+  },
+  "action": {
+    "default_title": "Open Spot Tab",
+    "default_icon": {
+      "16": "icons/spot-16.png",
+      "32": "icons/spot-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "open-spot-tab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+P",
+        "mac": "Command+Shift+P"
+      },
+      "description": "Open Spot Tab"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "palette.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "use_dynamic_url": false
+    }
+  ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*"
+  ]
+}
