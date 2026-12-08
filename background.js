@@ -1,4 +1,5 @@
-import { manageSplit } from './split-view.js';
+import { defaultPreferences } from "./preferences.js";
+import { manageSplit } from "./split-view.js";
 
 const paletteUrl = chrome.runtime.getURL("palette.html");
 const paletteActions = new Set([
@@ -9,6 +10,7 @@ const paletteActions = new Set([
   "palette-split-view",
 ]);
 let opening = Promise.resolve();
+const toolbarPreference = { alwaysTopRight: defaultPreferences.alwaysTopRight };
 
 function queueAction(run) {
   opening = opening.catch(() => {}).then(run);
@@ -21,7 +23,7 @@ function launch(tab) {
 
 function updateDefaultPopup() {
   queueAction(async () => {
-    const { alwaysTopRight } = await chrome.storage.local.get({ alwaysTopRight: false });
+    const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
     await chrome.action.setPopup({ popup: alwaysTopRight ? "palette.html" : "" });
   });
 }
@@ -125,7 +127,7 @@ async function openPalette(tab) {
     : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!active) return;
 
-  const { alwaysTopRight } = await chrome.storage.local.get({ alwaysTopRight: false });
+  const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
   if (alwaysTopRight) {
     await chrome.action.setPopup({ popup: "palette.html" });
     await openToolbarPopup(active);

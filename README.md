@@ -25,5 +25,6 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Press **Esc** or press **Backspace** with an empty search field to go back one step. Press **Esc** at the top level to dismiss.
 - Spot Tab opens a centered overlay on regular webpages. On protected pages such as New Tab, it opens a toolbar popup and leaves the page and its address intact. If a browser cannot open the popup from a shortcut, click the Spot Tab toolbar button.
 - Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
+- The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
 The Brave New Tab icon is from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png), licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).

@@ -1,12 +1,9 @@
-import { defaultKeywords, webUrl } from "./search.js";
+import { defaultPreferences } from "./preferences.js";
+import { webUrl } from "./search.js";
 
 const byId = (id) => document.getElementById(id);
 const fields = byId("keyword-fields");
-const preferences = await chrome.storage.local.get({
-  keywords: defaultKeywords,
-  alwaysTopRight: false,
-  showTabCount: false,
-});
+const preferences = await chrome.storage.local.get(defaultPreferences);
 const isBrave = await navigator.brave?.isBrave();
 
 function bindCheckbox(key, checkboxId, statusId, errorMessage) {

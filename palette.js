@@ -1,4 +1,5 @@
-import { defaultKeywords, findTabs, getTabHost, newTabAction } from './search.js';
+import { defaultPreferences } from './preferences.js';
+import { findTabs, getTabHost, newTabAction } from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
@@ -30,7 +31,7 @@ document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
 let groups = [];
-let keywords = defaultKeywords;
+let keywords = defaultPreferences.keywords;
 let isBrave = false;
 let entries = [];
 let selected = 0;
@@ -617,13 +618,13 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 window.addEventListener('blur', () => window.setTimeout(() => {
   if (!document.hasFocus() && !busy) dismiss();
 }, 140));
-const stored = await chrome.storage.local.get({ keywords: defaultKeywords, showTabCount: false });
-keywords = stored.keywords ?? defaultKeywords;
+const preferences = await chrome.storage.local.get(defaultPreferences);
+keywords = preferences.keywords ?? defaultPreferences.keywords;
 isBrave = Boolean(await navigator.brave?.isBrave().catch(() => false));
 
 try {
   await refresh();
-  if (stored.showTabCount) {
+  if (preferences.showTabCount) {
     const count = byId('tab-count');
     count.textContent = `${tabs.length.toLocaleString()} ${tabs.length === 1 ? 'tab' : 'tabs'}`;
     count.hidden = false;
