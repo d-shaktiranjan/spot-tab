@@ -9,15 +9,15 @@ const paletteActions = new Set([
   "palette-hard-reload",
   "palette-split-view",
 ]);
-let opening = Promise.resolve();
 const toolbarPreference = { alwaysTopRight: defaultPreferences.alwaysTopRight };
+let actionQueue = Promise.resolve();
 
 function queueAction(run) {
-  opening = opening.catch(() => {}).then(run);
-  opening.catch((error) => console.error("Could not open Spot Tab", error));
+  actionQueue = actionQueue.catch(() => {}).then(run);
+  actionQueue.catch((error) => console.error("Spot Tab action failed", error));
 }
 
-function launch(tab) {
+function launchPalette(tab) {
   queueAction(() => openPalette(tab));
 }
 
@@ -28,6 +28,7 @@ function updateDefaultPopup() {
   });
 }
 
+// executeScript serializes this function, so it must be self-contained.
 function mountOverlay(url) {
   if (globalThis.spotTabDismiss) {
     globalThis.spotTabDismiss();
@@ -134,6 +135,7 @@ async function openPalette(tab) {
     return;
   }
 
+  // Bind the web-accessible overlay to a temporary session for this tab.
   const token = crypto.randomUUID();
   const url = new URL(paletteUrl);
   url.searchParams.set("token", token);
@@ -341,7 +343,7 @@ chrome.runtime.onInstalled.addListener(updateDefaultPopup);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.alwaysTopRight) updateDefaultPopup();
 });
-chrome.action.onClicked.addListener(launch);
+chrome.action.onClicked.addListener(launchPalette);
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === "open-spot-tab") launch(tab);
+  if (command === "open-spot-tab") launchPalette(tab);
 });

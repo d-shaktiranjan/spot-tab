@@ -27,4 +27,22 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
 - The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
+## Contributing
+
+Spot Tab runs directly from the source files in this repository. There are no build dependencies. Reload the unpacked extension after editing, then try the change from a regular webpage and the browser’s New Tab page.
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Extension entry points, permissions, and the default shortcut |
+| `background.js` | Opens the launcher and handles actions that need to finish after it closes |
+| `palette.html`, `palette.js`, `palette.css` | Search, commands, and the shared popup and overlay UI |
+| `search.js`, `split-view.js` | Tab search, launch keywords, and native split view |
+| `settings.html`, `settings.js`, `preferences.js` | Preferences UI and defaults |
+
+## Chrome Web Store
+
+Zip the extension files with `manifest.json` at the root. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+
+## Asset credits
+
 The Brave New Tab icon is from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png), licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).
