@@ -142,7 +142,9 @@ function currentRows(query) {
     command('Open new tab in group', '', () => destinationChoices({})),
     command('Add tab to group', '', () => chooseTab('Add tab to group', addToGroup, tab => !tab.pinned)),
     ungroupCommand(),
-    settingsRow()
+    settingsRow(),
+    command('About Spot Tab', 'Help, shortcuts, and docs',
+      () => openDestination({ url: chrome.runtime.getURL('about.html') }), { icon: 'ⓘ' })
   ];
   const matchingCommands = query.trim() ? filterRows(commands, query) : [];
   return action.preferred || query.trim().toLowerCase() === 'new'

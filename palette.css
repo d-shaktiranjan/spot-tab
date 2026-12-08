@@ -204,6 +204,44 @@ button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(
 .form-actions { margin-top: 9px; }
 #settings-status { color: var(--accent); }
 
+.about {
+  width: min(680px, calc(100% - 32px));
+  margin: clamp(24px, 7vw, 72px) auto;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.about-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.about h1, .about h2 { margin: 0; line-height: 1.25; }
+.about h1 { font-size: 26px; }
+.about h2 { font-size: 16px; }
+.about p { margin: 8px 0 0; color: var(--muted); }
+.about a { color: inherit; text-underline-offset: 3px; }
+.about-section {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 4%);
+}
+.about ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+.about li + li { margin-top: 6px; }
+.shortcut-list { margin: 8px 0; }
+.shortcut-list div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcut-list dd { margin: 0; color: var(--muted); }
+.about kbd, .about code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 9%);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .glass-overlay .palette { background: #222124; }
 }
