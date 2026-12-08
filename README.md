@@ -29,17 +29,17 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 
 ## Contributing
 
-Spot Tab runs directly from the source files in this repository. There are no build dependencies. Reload the unpacked extension after editing, then try the change from a regular webpage and the browser’s New Tab page.
+See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.
 
-| File | Purpose |
-| --- | --- |
-| `manifest.json` | Extension entry points, permissions, and the default shortcut |
-| `background.js`, `overlay.js` | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
-| `palette.html`, `palette.js`, `palette.css` | Search, commands, and navigation in the shared launcher UI |
-| `palette-results.js` | Render result rows, favicons, and current-tab indicators |
-| `search.js` | Rank tab matches and resolve new-tab searches or URLs |
-| `tab-actions.js`, `split-view.js` | Run browser operations on tabs and native split views |
-| `settings.html`, `settings.js`, `preferences.js` | Preferences UI and defaults |
+| File                                             | Purpose                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `manifest.json`                                  | Extension entry points, permissions, and the default shortcut                        |
+| `background.js`, `overlay.js`                    | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
+| `palette.html`, `palette.js`, `palette.css`      | Search, commands, and navigation in the shared launcher UI                           |
+| `palette-results.js`                             | Render result rows, favicons, and current-tab indicators                             |
+| `search.js`                                      | Rank tab matches and resolve new-tab searches or URLs                                |
+| `tab-actions.js`, `split-view.js`                | Run browser operations on tabs and native split views                                |
+| `settings.html`, `settings.js`, `preferences.js` | Preferences UI and defaults                                                          |
 
 ## Chrome Web Store
 
