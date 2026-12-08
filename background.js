@@ -1,9 +1,12 @@
+import { manageSplit } from './split-view.js';
+
 const paletteUrl = chrome.runtime.getURL("palette.html");
 const paletteActions = new Set([
   "palette-switch-tab",
   "palette-open-tab",
   "palette-print",
   "palette-hard-reload",
+  "palette-split-view",
 ]);
 let opening = Promise.resolve();
 
@@ -227,6 +230,9 @@ async function runPaletteAction(message, launch) {
       break;
     case "palette-hard-reload":
       await hardReload(launch.tabId);
+      break;
+    case "palette-split-view":
+      await manageSplit(launch, message);
       break;
   }
   return { ok: true };
