@@ -101,6 +101,13 @@ button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(
 }
 
 #search::placeholder { color: var(--muted); }
+.tab-count {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .path {
   flex: none;
   max-width: 36%;

@@ -2,30 +2,42 @@ import { defaultKeywords, webUrl } from "./search.js";
 
 const byId = (id) => document.getElementById(id);
 const fields = byId("keyword-fields");
-const { keywords, alwaysTopRight } = await chrome.storage.local.get({
+const preferences = await chrome.storage.local.get({
   keywords: defaultKeywords,
   alwaysTopRight: false,
+  showTabCount: false,
 });
 const isBrave = await navigator.brave?.isBrave();
 
-const positionCheckbox = byId("always-top-right");
-const positionStatus = byId("launcher-position-status");
-positionCheckbox.checked = alwaysTopRight;
-positionCheckbox.disabled = false;
-positionCheckbox.addEventListener("change", async () => {
-  const checked = positionCheckbox.checked;
-  positionCheckbox.disabled = true;
-  positionStatus.hidden = true;
-  try {
-    await chrome.storage.local.set({ alwaysTopRight: checked });
-  } catch {
-    positionCheckbox.checked = !checked;
-    positionStatus.textContent = "Could not save the launcher position. Try again.";
-    positionStatus.hidden = false;
-  } finally {
-    positionCheckbox.disabled = false;
-  }
-});
+function bindCheckbox(key, checkboxId, statusId, errorMessage) {
+  const checkbox = byId(checkboxId);
+  const status = byId(statusId);
+  checkbox.checked = preferences[key];
+  checkbox.disabled = false;
+  checkbox.addEventListener("change", async () => {
+    const checked = checkbox.checked;
+    checkbox.disabled = true;
+    status.hidden = true;
+    try {
+      await chrome.storage.local.set({ [key]: checked });
+    } catch {
+      checkbox.checked = !checked;
+      status.textContent = errorMessage;
+      status.hidden = false;
+    } finally {
+      checkbox.disabled = false;
+    }
+  });
+}
+
+bindCheckbox(
+  "alwaysTopRight", "always-top-right", "launcher-position-status",
+  "Could not save the launcher position. Try again.",
+);
+bindCheckbox(
+  "showTabCount", "show-tab-count", "tab-count-status",
+  "Could not save the tab count setting. Try again.",
+);
 
 function appendKeyword(keyword = { key: "", url: "" }) {
   const row = document.createElement("div");
@@ -60,7 +72,7 @@ function appendKeyword(keyword = { key: "", url: "" }) {
   return key;
 }
 
-keywords.forEach(appendKeyword);
+preferences.keywords.forEach(appendKeyword);
 byId("add-keyword").addEventListener("click", () => appendKeyword().focus());
 byId("change-shortcut").addEventListener("click", () => {
   chrome.tabs.create({

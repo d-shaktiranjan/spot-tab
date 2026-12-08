@@ -525,12 +525,18 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 window.addEventListener('blur', () => window.setTimeout(() => {
   if (!document.hasFocus() && !busy) dismiss();
 }, 140));
-const stored = await chrome.storage.local.get('keywords');
+const stored = await chrome.storage.local.get({ keywords: defaultKeywords, showTabCount: false });
 keywords = stored.keywords ?? defaultKeywords;
 isBrave = Boolean(await navigator.brave?.isBrave().catch(() => false));
 
 try {
   await refresh();
+  if (stored.showTabCount) {
+    const count = byId('tab-count');
+    count.textContent = `${tabs.length.toLocaleString()} ${tabs.length === 1 ? 'tab' : 'tabs'}`;
+    count.hidden = false;
+    search.setAttribute('aria-describedby', count.id);
+  }
   render();
 } catch {
   status('Could not load open tabs.');
