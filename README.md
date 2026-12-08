@@ -25,5 +25,30 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Press **Esc** or press **Backspace** with an empty search field to go back one step. Press **Esc** at the top level to dismiss.
 - Spot Tab opens a centered overlay on regular webpages. On protected pages such as New Tab, it opens a toolbar popup and leaves the page and its address intact. If a browser cannot open the popup from a shortcut, click the Spot Tab toolbar button.
 - Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
+- The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
-The Brave New Tab icon is from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png), licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.
+
+The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live in `src/icons/`. The root `manifest.json` points the browser to its entry points.
+
+| File                                                                    | Purpose                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `manifest.json`                                                         | Extension entry points, permissions, and the default shortcut                        |
+| `src/js/background.js`, `src/js/overlay.js`                             | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
+| `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css`     | Search, commands, and navigation in the shared launcher UI                           |
+| `src/js/palette-results.js`                                             | Render result rows, favicons, and current-tab indicators                             |
+| `src/js/search.js`                                                      | Rank tab matches and resolve new-tab searches or URLs                                |
+| `src/js/tab-actions.js`, `src/js/split-view.js`                         | Run browser operations on tabs and native split views                                |
+| `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js` | Preferences UI and defaults                                                          |
+
+## Chrome Web Store
+
+Zip `manifest.json` and `src/`, keeping `manifest.json` at the root of the archive. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+
+## License and asset credits
+
+[MIT](LICENSE) applies to Spot Tab's original code that the project has the rights to license.
+
+The bundled `src/icons/brave-new-tab.png` comes from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png) and is licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).

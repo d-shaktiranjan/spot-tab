@@ -1,0 +1,23 @@
+# Contributing to Spot Tab
+
+Use the [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml) to describe an issue and how to reproduce it. Use the [feature request form](.github/ISSUE_TEMPLATE/feature_request.yml) to explain what you want to do in the launcher and where the current workflow falls short.
+
+## Set up locally
+
+1. Fork and clone the repository, then create a branch for your change.
+2. Open `chrome://extensions` in Chrome or `brave://extensions` in Brave.
+3. Enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. Spot Tab runs directly from the repository files.
+4. After editing, click **Reload** on the Spot Tab extension card to pick up your changes.
+
+The [source map in the README](README.md#contributing) shows where to find the launcher, browser actions, settings, and shared preferences.
+
+## Check your changes
+
+- Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
+- For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.
+- Format supported files from the repository root with `npx prettier@3.10.2 --write .`. Use `npx prettier@3.10.2 --check .` to check formatting without changing files.
+- Run `git diff --check` to catch whitespace issues.
+
+## Open a pull request
+
+Keep the pull request focused on one change. Use a short Conventional Commit message such as `fix: restore launcher focus` or `docs: clarify shortcut setup`. In the pull request, describe what changed, list the browser and version you tried, and link any related issue. Screenshots are helpful for visible changes.

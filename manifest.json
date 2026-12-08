@@ -16,24 +16,24 @@
     "browsingData"
   ],
   "icons": {
-    "16": "icons/spot-16.png",
-    "32": "icons/spot-32.png",
-    "48": "icons/spot-48.png",
-    "128": "icons/spot-128.png"
+    "16": "src/icons/spot-16.png",
+    "32": "src/icons/spot-32.png",
+    "48": "src/icons/spot-48.png",
+    "128": "src/icons/spot-128.png"
   },
   "action": {
     "default_title": "Open Spot Tab",
     "default_icon": {
-      "16": "icons/spot-16.png",
-      "32": "icons/spot-32.png"
+      "16": "src/icons/spot-16.png",
+      "32": "src/icons/spot-32.png"
     }
   },
   "options_ui": {
-    "page": "settings.html",
+    "page": "src/html/settings.html",
     "open_in_tab": true
   },
   "background": {
-    "service_worker": "background.js",
+    "service_worker": "src/js/background.js",
     "type": "module"
   },
   "commands": {
@@ -47,12 +47,8 @@
   },
   "web_accessible_resources": [
     {
-      "resources": [
-        "palette.html"
-      ],
-      "matches": [
-        "<all_urls>"
-      ],
+      "resources": ["src/html/palette.html"],
+      "matches": ["<all_urls>"],
       "use_dynamic_url": false
     }
   ]
