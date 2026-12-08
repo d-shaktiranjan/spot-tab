@@ -1,6 +1,8 @@
+import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
 import { findTabs, getTabHost, newTabAction } from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
+import { changeTabZoom, closeTabsFrom, isPaletteTab, moveTab } from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
 if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
@@ -12,8 +14,6 @@ const path = byId('path');
 const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
-const paletteUrl = chrome.runtime.getURL('palette.html');
-const zoomLevels = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 // The tabGroups API exposes color names. The browser renders the selected color in its own theme.
 const groupColors = {
   grey: '#dadce0',
@@ -59,10 +59,6 @@ async function refresh() {
   const visible = new Set(windows.filter(window => window.incognito === privateWindow).map(window => window.id));
   tabs = allTabs.filter(tab => visible.has(tab.windowId) && !isPaletteTab(tab));
   groups = allGroups.filter(group => visible.has(group.windowId));
-}
-
-function isPaletteTab(tab) {
-  return (tab.pendingUrl || tab.url)?.startsWith(paletteUrl + '?');
 }
 
 function label(tab) {
@@ -275,20 +271,11 @@ async function dismissAfter(operation) {
 }
 
 async function changeZoom(direction) {
-  let factor = 0;
-  if (direction !== 0) {
-    const current = await chrome.tabs.getZoom(sourceTabId);
-    const tolerance = 0.001;
-    factor = direction > 0
-      ? zoomLevels.find(level => level > current + tolerance)
-      : zoomLevels.findLast(level => level < current - tolerance);
-    if (factor === undefined) {
-      status('The current tab is already at the zoom limit.');
-      return;
-    }
+  if (await changeTabZoom(sourceTabId, direction)) {
+    await dismiss();
+  } else {
+    status('The current tab is already at the zoom limit.');
   }
-  await chrome.tabs.setZoomSettings(sourceTabId, { mode: 'automatic', scope: 'per-tab' });
-  await dismissAfter(chrome.tabs.setZoom(sourceTabId, factor));
 }
 
 function focusTab(tabId) {
@@ -300,44 +287,16 @@ async function closeCurrentTab() {
   await dismiss();
 }
 
-async function closeFromCurrentTab(right) {
-  const windowTabs = await chrome.tabs.query({ windowId: sourceWindowId });
-  const anchor = windowTabs.find(tab => tab.id === sourceTabId);
-  if (!anchor) throw new Error('The tab that opened Spot Tab moved or closed.');
-  const ids = windowTabs.filter(item => item.id !== anchor.id && !item.pinned && !isPaletteTab(item) &&
-    (!right || item.index > anchor.index)).map(item => item.id);
-  if (ids.length) await chrome.tabs.remove(ids);
-  await dismiss();
+function closeFromCurrentTab(rightOnly) {
+  return dismissAfter(closeTabsFrom(sourceTabId, sourceWindowId, rightOnly));
 }
 
 async function moveCurrentTab(direction, toEdge = false) {
-  const windowTabs = await chrome.tabs.query({ windowId: sourceWindowId });
-  const current = windowTabs.find(tab => tab.id === sourceTabId);
-  if (!current) throw new Error('The tab that opened Spot Tab moved or closed.');
-
-  const ungrouped = chrome.tabGroups.TAB_GROUP_ID_NONE;
-  const grouped = current.groupId !== ungrouped;
-  const positions = windowTabs.filter(tab => tab.pinned === current.pinned &&
-    (!grouped || tab.groupId === current.groupId)).sort((a, b) => a.index - b.index);
-  const currentPosition = positions.indexOf(current);
-  const edge = direction < 0 ? 0 : positions.length - 1;
-  let targetPosition = toEdge ? edge : currentPosition + direction;
-
-  const neighborGroup = positions[targetPosition]?.groupId;
-  if (!toEdge && !grouped && neighborGroup !== undefined && neighborGroup !== ungrouped) {
-    // Use the far edge of the neighboring group to keep the moving tab outside it.
-    while (positions[targetPosition + direction]?.groupId === neighborGroup) {
-      targetPosition += direction;
-    }
-  }
-
-  const target = positions[targetPosition];
-  if (!target || target === current) {
+  if (await moveTab(sourceTabId, sourceWindowId, direction, toEdge)) {
+    await dismiss();
+  } else {
     status('The current tab is already at that edge.');
-    return;
   }
-  await chrome.tabs.move(sourceTabId, { index: target.index });
-  await dismiss();
 }
 
 function chooseGroupForCurrentTab() {
@@ -449,86 +408,6 @@ function openDestination(action, groupId) {
   return completeBrowserAction({ type: 'palette-open-tab', action, groupId });
 }
 
-function faviconFor(tab) {
-  const pageUrl = tab?.url;
-  if (!pageUrl) return null;
-
-  // Chromium exposes WebUI favicons here even when tabs.Tab.favIconUrl is empty.
-  const browserPage = /^(chrome|brave):\/\//i.test(pageUrl);
-  if (!tab.favIconUrl && !browserPage) return null;
-  if (isBrave && !tab.favIconUrl && /^(chrome|brave):\/\/newtab\/?(?:[?#]|$)/i.test(pageUrl)) {
-    return { url: chrome.runtime.getURL('icons/brave-new-tab.png'), tint: false };
-  }
-  const url = new URL(chrome.runtime.getURL('/_favicon/'));
-  url.searchParams.set('pageUrl', pageUrl);
-  url.searchParams.set('size', '32');
-  return { url: url.href, tint: browserPage && !tab.favIconUrl };
-}
-
-function makeIcon(entry) {
-  const mark = document.createElement('span');
-  mark.className = 'mark';
-  mark.textContent = entry.icon || (entry.tab ? '▣' : '›');
-  mark.setAttribute('aria-hidden', 'true');
-  if (entry.swatch) {
-    mark.classList.add('has-icon');
-    const swatch = document.createElement('span');
-    swatch.className = 'group-color-swatch';
-    swatch.style.backgroundColor = entry.swatch;
-    mark.replaceChildren(swatch);
-  }
-  const favicon = faviconFor(entry.tab);
-  if (favicon) {
-    const image = document.createElement('img');
-    image.alt = '';
-    image.hidden = true;
-    if (favicon.tint) image.className = 'browser-favicon';
-    image.addEventListener('load', () => {
-      mark.replaceChildren(image);
-      mark.classList.add('has-icon');
-      image.hidden = false;
-    }, { once: true });
-    image.addEventListener('error', () => image.remove(), { once: true });
-    mark.append(image);
-    image.src = favicon.url;
-  }
-  return mark;
-}
-
-function makeRow(entry, index) {
-  const row = document.createElement('div');
-  row.className = `result${entry.destructive ? ' destructive' : ''}`;
-  row.id = `result-${index}`;
-  row.dataset.index = index;
-  row.setAttribute('role', 'option');
-  if (entry.disabled) row.setAttribute('aria-disabled', 'true');
-  const text = document.createElement('span');
-  text.className = 'result-details';
-  const title = document.createElement('span');
-  title.className = 'result-title';
-  title.textContent = entry.title;
-  text.append(title);
-  if (entry.description) {
-    const detail = document.createElement('span');
-    detail.className = 'result-subtitle';
-    detail.textContent = entry.description;
-    text.append(detail);
-  }
-  const hint = document.createElement('span');
-  hint.className = 'result-hint';
-  hint.textContent = '↵';
-  hint.setAttribute('aria-hidden', 'true');
-  row.append(makeIcon(entry), text);
-  if (entry.tab?.id === sourceTabId) {
-    const current = document.createElement('span');
-    current.className = 'result-current';
-    current.textContent = 'Current';
-    row.append(current);
-  }
-  row.append(hint);
-  return row;
-}
-
 function render(index = 0) {
   const step = steps.at(-1);
   const query = search.value;
@@ -536,7 +415,7 @@ function render(index = 0) {
   path.textContent = step?.title ?? '';
   search.placeholder = step?.placeholder ?? 'Find tabs or commands…';
   entries = step ? step.getRows(query) : currentRows(query);
-  results.replaceChildren(...entries.map(makeRow));
+  results.replaceChildren(...entries.map((entry, index) => makeResultRow(entry, index, sourceTabId, isBrave)));
   results.scrollTop = 0;
   selected = 0;
   if (entries.length) select(Math.min(index, entries.length - 1));

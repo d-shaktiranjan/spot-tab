@@ -1,0 +1,79 @@
+function faviconFor(tab, isBrave) {
+  const pageUrl = tab?.url;
+  if (!pageUrl) return null;
+
+  // Chromium exposes WebUI favicons here even when tabs.Tab.favIconUrl is empty.
+  const browserPage = /^(chrome|brave):\/\//i.test(pageUrl);
+  if (!tab.favIconUrl && !browserPage) return null;
+  if (isBrave && !tab.favIconUrl && /^(chrome|brave):\/\/newtab\/?(?:[?#]|$)/i.test(pageUrl)) {
+    return { url: chrome.runtime.getURL('icons/brave-new-tab.png'), tint: false };
+  }
+  const url = new URL(chrome.runtime.getURL('/_favicon/'));
+  url.searchParams.set('pageUrl', pageUrl);
+  url.searchParams.set('size', '32');
+  return { url: url.href, tint: browserPage && !tab.favIconUrl };
+}
+
+function makeIcon(entry, isBrave) {
+  const mark = document.createElement('span');
+  mark.className = 'mark';
+  mark.textContent = entry.icon || (entry.tab ? '▣' : '›');
+  mark.setAttribute('aria-hidden', 'true');
+  if (entry.swatch) {
+    mark.classList.add('has-icon');
+    const swatch = document.createElement('span');
+    swatch.className = 'group-color-swatch';
+    swatch.style.backgroundColor = entry.swatch;
+    mark.replaceChildren(swatch);
+  }
+  const favicon = faviconFor(entry.tab, isBrave);
+  if (favicon) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.hidden = true;
+    if (favicon.tint) image.className = 'browser-favicon';
+    image.addEventListener('load', () => {
+      mark.replaceChildren(image);
+      mark.classList.add('has-icon');
+      image.hidden = false;
+    }, { once: true });
+    image.addEventListener('error', () => image.remove(), { once: true });
+    mark.append(image);
+    image.src = favicon.url;
+  }
+  return mark;
+}
+
+export function makeResultRow(entry, index, currentTabId, isBrave) {
+  const row = document.createElement('div');
+  row.className = `result${entry.destructive ? ' destructive' : ''}`;
+  row.id = `result-${index}`;
+  row.dataset.index = index;
+  row.setAttribute('role', 'option');
+  if (entry.disabled) row.setAttribute('aria-disabled', 'true');
+  const text = document.createElement('span');
+  text.className = 'result-details';
+  const title = document.createElement('span');
+  title.className = 'result-title';
+  title.textContent = entry.title;
+  text.append(title);
+  if (entry.description) {
+    const detail = document.createElement('span');
+    detail.className = 'result-subtitle';
+    detail.textContent = entry.description;
+    text.append(detail);
+  }
+  const hint = document.createElement('span');
+  hint.className = 'result-hint';
+  hint.textContent = '↵';
+  hint.setAttribute('aria-hidden', 'true');
+  row.append(makeIcon(entry, isBrave), text);
+  if (entry.tab?.id === currentTabId) {
+    const current = document.createElement('span');
+    current.className = 'result-current';
+    current.textContent = 'Current';
+    row.append(current);
+  }
+  row.append(hint);
+  return row;
+}

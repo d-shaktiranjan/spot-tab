@@ -1,3 +1,4 @@
+import { mountOverlay } from "./overlay.js";
 import { defaultPreferences } from "./preferences.js";
 import { manageSplit } from "./split-view.js";
 
@@ -26,100 +27,6 @@ function updateDefaultPopup() {
     const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
     await chrome.action.setPopup({ popup: alwaysTopRight ? "palette.html" : "" });
   });
-}
-
-// executeScript serializes this function, so it must be self-contained.
-function mountOverlay(url) {
-  if (globalThis.spotTabDismiss) {
-    globalThis.spotTabDismiss();
-    return "closed";
-  }
-
-  const previousFocus = document.activeElement;
-  const token = new URL(url).searchParams.get("token");
-  let ready;
-  const mounted = new Promise((resolve) => {
-    ready = resolve;
-  });
-  const timeout = setTimeout(() => {
-    ready("blocked");
-    close();
-  }, 1800);
-  const host = document.createElement("div");
-  host.popover = "manual";
-  const styles = {
-    all: "initial",
-    position: "fixed",
-    inset: "0",
-    width: "100%",
-    height: "100%",
-    margin: "0",
-    padding: "0",
-    border: "0",
-    display: "grid",
-    "place-items": "start center",
-    background: "transparent",
-    "box-sizing": "border-box",
-    "z-index": "2147483647",
-  };
-  for (const [name, value] of Object.entries(styles))
-    host.style.setProperty(name, value, "important");
-  const shadow = host.attachShadow({ mode: "closed" });
-  const frame = document.createElement("iframe");
-  const top = "min(20dvh, max(12px, calc(100dvh - 420px)))";
-  const availableHeight = `calc(100dvh - ${top} - 12px)`;
-  let sizeRevision = 0;
-  frame.title = "Spot Tab";
-  frame.referrerPolicy = "no-referrer";
-  frame.style.cssText =
-    `width:min(620px,calc(100vw - 24px));height:min(404px,${availableHeight});` +
-    `margin-top:${top};border:0;border-radius:23px;` +
-    "backdrop-filter:blur(9px) brightness(.66) saturate(110%);" +
-    "box-shadow:0 24px 58px #0006,0 2px 10px #0005;";
-  frame.src = url;
-  // A cross-origin frame cannot take focus itself, so the page focuses it once it loads.
-  frame.addEventListener("load", () => frame.focus());
-  shadow.append(frame);
-
-  function close() {
-    clearTimeout(timeout);
-    ready("closed");
-    chrome.runtime.onMessage.removeListener(onMessage);
-    chrome.runtime
-      .sendMessage({ type: "overlay-detached", token })
-      .catch(() => {});
-    host.remove();
-    delete globalThis.spotTabDismiss;
-    if (previousFocus instanceof HTMLElement)
-      previousFocus.focus({ preventScroll: true });
-  }
-
-  function onMessage(message) {
-    if (message.type === "dismiss-overlay" && message.token === token) close();
-    if (message.type === "overlay-ready" && message.token === token) {
-      clearTimeout(timeout);
-      ready("opened");
-      frame.focus();
-    }
-    if (
-      message.type === "overlay-size" &&
-      message.token === token &&
-      message.revision > sizeRevision
-    ) {
-      sizeRevision = message.revision;
-      frame.style.height = `min(${Math.max(110, Math.min(404, message.height))}px, ${availableHeight})`;
-    }
-  }
-
-  globalThis.spotTabDismiss = close;
-  chrome.runtime.onMessage.addListener(onMessage);
-  host.addEventListener("mousedown", (event) => {
-    if (event.composedPath()[0] === host) close();
-  });
-  document.documentElement.append(host);
-  host.showPopover?.();
-  frame.focus();
-  return mounted;
 }
 
 async function openPalette(tab) {
