@@ -130,6 +130,7 @@ function destinationChoices(action) {
 function currentTabCommands() {
   const current = tabs.find(tab => tab.id === sourceTabId);
   const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
+  const noGroup = 'Current tab is not in a group';
   return [
     command('Close current tab', 'Close the tab that opened Spot Tab', closeCurrentTab, { destructive: true }),
     command('Close other tabs', 'Keep the current tab and pinned tabs',
@@ -138,11 +139,17 @@ function currentTabCommands() {
       () => closeFromCurrentTab(true), { destructive: true }),
     command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
       chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
-    command('Rename group', grouped ? 'Current tab’s group' : 'Current tab is not in a group',
+    command('Rename group', grouped ? 'Current tab’s group' : noGroup,
       renameCurrentGroup, { disabled: !grouped }),
-    command('Change group color', grouped ? 'Current tab’s group' : 'Current tab is not in a group',
+    command('Change group color', grouped ? 'Current tab’s group' : noGroup,
       chooseCurrentGroupColor, { disabled: !grouped }),
-    command('Remove tab from group', grouped ? 'Current tab' : 'Current tab is not in a group',
+    command('Fold group', grouped ? 'Collapse the current tab’s group' : noGroup,
+      foldCurrentGroup, { disabled: !grouped }),
+    command('Ungroup tabs', grouped ? 'Keep every tab in the group open' : noGroup,
+      ungroupCurrentGroup, { disabled: !grouped }),
+    command('Delete group', grouped ? 'Close every tab in the group' : noGroup,
+      deleteCurrentGroup, { disabled: !grouped, destructive: true }),
+    command('Remove tab from group', grouped ? 'Current tab' : noGroup,
       ungroupCurrentTab, { disabled: !grouped })
   ];
 }
@@ -278,6 +285,29 @@ async function chooseCurrentGroupColor() {
     command(color[0].toUpperCase() + color.slice(1), color === group.color ? 'Current color' : '',
       () => updateCurrentGroup(group.id, { color }), { swatch: groupColors[color] })
   ), query), { emptyText: 'No matching colors' });
+}
+
+async function foldCurrentGroup() {
+  const group = await getCurrentGroup();
+  await updateCurrentGroup(group.id, { collapsed: true });
+}
+
+async function currentGroupTabIds() {
+  const group = await getCurrentGroup();
+  const members = await chrome.tabs.query({ groupId: group.id, windowId: group.windowId });
+  const ids = members.map(tab => tab.id);
+  if (!ids.includes(sourceTabId)) throw new Error('The current tab changed groups.');
+  return ids;
+}
+
+async function ungroupCurrentGroup() {
+  await chrome.tabs.ungroup(await currentGroupTabIds());
+  await dismiss();
+}
+
+async function deleteCurrentGroup() {
+  await chrome.tabs.remove(await currentGroupTabIds());
+  await dismiss();
 }
 
 async function ungroupCurrentTab() {
