@@ -31,17 +31,17 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 
 See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.
 
-The extension source and icons live in `src/`. The root `manifest.json` points the browser to its entry points.
+The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live in `src/icons/`. The root `manifest.json` points the browser to its entry points.
 
 | File | Purpose |
 | --- | --- |
 | `manifest.json` | Extension entry points, permissions, and the default shortcut |
-| `src/background.js`, `src/overlay.js` | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
-| `src/palette.html`, `src/palette.js`, `src/palette.css` | Search, commands, and navigation in the shared launcher UI |
-| `src/palette-results.js` | Render result rows, favicons, and current-tab indicators |
-| `src/search.js` | Rank tab matches and resolve new-tab searches or URLs |
-| `src/tab-actions.js`, `src/split-view.js` | Run browser operations on tabs and native split views |
-| `src/settings.html`, `src/settings.js`, `src/preferences.js` | Preferences UI and defaults |
+| `src/js/background.js`, `src/js/overlay.js` | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
+| `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css` | Search, commands, and navigation in the shared launcher UI |
+| `src/js/palette-results.js` | Render result rows, favicons, and current-tab indicators |
+| `src/js/search.js` | Rank tab matches and resolve new-tab searches or URLs |
+| `src/js/tab-actions.js`, `src/js/split-view.js` | Run browser operations on tabs and native split views |
+| `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js` | Preferences UI and defaults |
 
 ## Chrome Web Store
 

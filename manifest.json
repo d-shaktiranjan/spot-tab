@@ -29,11 +29,11 @@
     }
   },
   "options_ui": {
-    "page": "src/settings.html",
+    "page": "src/html/settings.html",
     "open_in_tab": true
   },
   "background": {
-    "service_worker": "src/background.js",
+    "service_worker": "src/js/background.js",
     "type": "module"
   },
   "commands": {
@@ -47,12 +47,8 @@
   },
   "web_accessible_resources": [
     {
-      "resources": [
-        "src/palette.html"
-      ],
-      "matches": [
-        "<all_urls>"
-      ],
+      "resources": ["src/html/palette.html"],
+      "matches": ["<all_urls>"],
       "use_dynamic_url": false
     }
   ]

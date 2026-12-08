@@ -2,7 +2,7 @@ import { mountOverlay } from "./overlay.js";
 import { defaultPreferences } from "./preferences.js";
 import { manageSplit } from "./split-view.js";
 
-const palettePath = "src/palette.html";
+const palettePath = "src/html/palette.html";
 const paletteUrl = chrome.runtime.getURL(palettePath);
 const paletteActions = new Set([
   "palette-switch-tab",

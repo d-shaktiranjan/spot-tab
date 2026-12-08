@@ -1,5 +1,5 @@
 const zoomLevels = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
-const overlayUrlPrefix = new URL('./palette.html', import.meta.url).href + '?';
+const overlayUrlPrefix = new URL('../html/palette.html', import.meta.url).href + '?';
 
 export function isPaletteTab(tab) {
   return (tab.pendingUrl || tab.url)?.startsWith(overlayUrlPrefix);
