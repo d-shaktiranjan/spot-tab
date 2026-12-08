@@ -21,6 +21,14 @@
         </div>
         <button type="button" class="small-button" id="change-shortcut">Edit shortcut ↗</button>
       </div>
+      <div class="setting-row">
+        <div>
+          <h2><label for="always-top-right">Always open in the top-right</label></h2>
+          <p id="launcher-position-help">Use the same toolbar popup as on the New Tab page.</p>
+          <p id="launcher-position-status" role="status" hidden></p>
+        </div>
+        <input id="always-top-right" type="checkbox" aria-describedby="launcher-position-help" disabled>
+      </div>
       <div class="keyword-section">
         <h2>Launch keywords</h2>
         <p>Type a keyword followed by a search, like <code>yt ambient music</code>. Use <code>{query}</code> in a URL to

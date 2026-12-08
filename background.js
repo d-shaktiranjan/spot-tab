@@ -1,9 +1,20 @@
 const paletteUrl = chrome.runtime.getURL("palette.html");
 let opening = Promise.resolve();
 
-function launch(tab) {
-  opening = opening.catch(() => {}).then(() => openPalette(tab));
+function queueAction(run) {
+  opening = opening.catch(() => {}).then(run);
   opening.catch((error) => console.error("Could not open Spot Tab", error));
+}
+
+function launch(tab) {
+  queueAction(() => openPalette(tab));
+}
+
+function updateDefaultPopup() {
+  queueAction(async () => {
+    const { alwaysTopRight } = await chrome.storage.local.get({ alwaysTopRight: false });
+    await chrome.action.setPopup({ popup: alwaysTopRight ? "palette.html" : "" });
+  });
 }
 
 function mountOverlay(url) {
@@ -102,6 +113,13 @@ async function openPalette(tab) {
     : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!active) return;
 
+  const { alwaysTopRight } = await chrome.storage.local.get({ alwaysTopRight: false });
+  if (alwaysTopRight) {
+    await chrome.action.setPopup({ popup: "palette.html" });
+    await openToolbarPopup(active);
+    return;
+  }
+
   const token = crypto.randomUUID();
   const url = new URL(paletteUrl);
   url.searchParams.set("token", token);
@@ -126,6 +144,10 @@ async function openPalette(tab) {
   await chrome.storage.session.remove(key);
 
   await chrome.action.setPopup({ tabId: active.id, popup: "palette.html" });
+  await openToolbarPopup(active);
+}
+
+async function openToolbarPopup(active) {
   try {
     await chrome.action.openPopup({ windowId: active.windowId });
   } catch {
@@ -267,6 +289,11 @@ async function forgetTab(tabId) {
 }
 chrome.tabs.onRemoved.addListener((tabId) => {
   forgetTab(tabId).catch(() => {});
+});
+chrome.runtime.onStartup.addListener(updateDefaultPopup);
+chrome.runtime.onInstalled.addListener(updateDefaultPopup);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.alwaysTopRight) updateDefaultPopup();
 });
 chrome.action.onClicked.addListener(launch);
 chrome.commands.onCommand.addListener((command, tab) => {

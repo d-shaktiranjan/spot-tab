@@ -2,9 +2,30 @@ import { defaultKeywords, webUrl } from "./search.js";
 
 const byId = (id) => document.getElementById(id);
 const fields = byId("keyword-fields");
-const { keywords = defaultKeywords } =
-  await chrome.storage.local.get("keywords");
+const { keywords, alwaysTopRight } = await chrome.storage.local.get({
+  keywords: defaultKeywords,
+  alwaysTopRight: false,
+});
 const isBrave = await navigator.brave?.isBrave();
+
+const positionCheckbox = byId("always-top-right");
+const positionStatus = byId("launcher-position-status");
+positionCheckbox.checked = alwaysTopRight;
+positionCheckbox.disabled = false;
+positionCheckbox.addEventListener("change", async () => {
+  const checked = positionCheckbox.checked;
+  positionCheckbox.disabled = true;
+  positionStatus.hidden = true;
+  try {
+    await chrome.storage.local.set({ alwaysTopRight: checked });
+  } catch {
+    positionCheckbox.checked = !checked;
+    positionStatus.textContent = "Could not save the launcher position. Try again.";
+    positionStatus.hidden = false;
+  } finally {
+    positionCheckbox.disabled = false;
+  }
+});
 
 function appendKeyword(keyword = { key: "", url: "" }) {
   const row = document.createElement("div");

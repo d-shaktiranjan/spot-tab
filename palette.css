@@ -185,6 +185,8 @@ button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(
 .settings-body { padding: 0 20px 18px; }
 .setting-row, .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .setting-row { padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: rgb(210 226 255 / 6%); }
+.setting-row + .setting-row { margin-top: 8px; }
+.setting-row input[type="checkbox"] { width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
 .keyword-section { margin-top: 16px; }
 .keyword-section code { color: var(--accent); }
 #keyword-fields { display: grid; gap: 6px; margin-top: 10px; }
