@@ -1,4 +1,10 @@
 const paletteUrl = chrome.runtime.getURL("palette.html");
+const paletteActions = new Set([
+  "palette-switch-tab",
+  "palette-open-tab",
+  "palette-print",
+  "palette-hard-reload",
+]);
 let opening = Promise.resolve();
 
 function queueAction(run) {
@@ -179,12 +185,49 @@ async function openDestination(windowId, action, groupId) {
   }
 }
 
+function websiteOrigin(url) {
+  return /^https?:\/\//i.test(url ?? "") ? new URL(url).origin : undefined;
+}
+
+async function hardReload(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  const origin = websiteOrigin(tab.url);
+  if (!origin) throw new Error("Hard reload with cache clearing is available on websites.");
+
+  await chrome.browsingData.removeCache({ origins: [origin] });
+  const current = await chrome.tabs.get(tabId);
+  if (current.url !== tab.url || (current.pendingUrl && current.pendingUrl !== tab.url)) {
+    throw new Error("The site cache was cleared, but the tab navigated before it could reload.");
+  }
+  await chrome.tabs.reload(tabId, { bypassCache: true });
+}
+
+async function printTab(tabId) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      globalThis.spotTabDismiss?.();
+      setTimeout(() => window.print(), 0);
+    },
+  });
+}
+
 async function runPaletteAction(message, launch) {
-  if (message.type === "palette-switch-tab") {
-    const tab = await chrome.tabs.update(message.tabId, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    await openDestination(launch.windowId, message.action, message.groupId);
+  switch (message.type) {
+    case "palette-switch-tab": {
+      const tab = await chrome.tabs.update(message.tabId, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+      break;
+    }
+    case "palette-open-tab":
+      await openDestination(launch.windowId, message.action, message.groupId);
+      break;
+    case "palette-print":
+      await printTab(launch.tabId);
+      break;
+    case "palette-hard-reload":
+      await hardReload(launch.tabId);
+      break;
   }
   return { ok: true };
 }
@@ -210,11 +253,8 @@ async function paletteMessage(message, sender) {
       });
       if (tab) return { tabId: tab.id, windowId: tab.windowId, overlay: false };
     }
-    if (
-      message.type === "palette-switch-tab" ||
-      message.type === "palette-open-tab"
-    ) {
-      return runPaletteAction(message, { windowId: message.windowId });
+    if (paletteActions.has(message.type)) {
+      return runPaletteAction(message, { tabId: message.sourceTabId, windowId: message.windowId });
     }
     return;
   }
@@ -255,22 +295,17 @@ async function paletteMessage(message, sender) {
       )
       .catch(() => {});
   }
-  if (
-    message.type === "palette-switch-tab" ||
-    message.type === "palette-open-tab"
-  ) {
+  if (paletteActions.has(message.type)) {
     return runPaletteAction(message, launch);
   }
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (
-    ![
+    !paletteActions.has(message.type) && ![
       "palette-init",
       "palette-close",
       "palette-size",
-      "palette-switch-tab",
-      "palette-open-tab",
       "overlay-detached",
     ].includes(message.type)
   )

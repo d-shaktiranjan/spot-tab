@@ -14,6 +14,8 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
 - Search `close` or `group` to manage the tab marked **Current**, the one that opened Spot Tab. **Close current tab** closes it immediately. **Close other tabs** and **Close tabs to the right** keep pinned tabs and stay within that window.
 - Search `move tab` to move the current tab one position left or right, or to the leftmost or rightmost position. Pinned tabs move within the pinned section, and grouped tabs move within their group.
+- Search **History**, **Downloads**, or **New window** to open those browser views. Use **Print**, **Zoom in**, **Zoom out**, **Reset zoom**, **Duplicate**, or **Mute** / **Unmute** for the current tab.
+- **Hard reload** clears the current website’s browser cache and reloads the tab. Cookies and site storage stay intact.
 - **Add tab to group** opens the group picker for the current tab. **Remove tab from group** is available when the current tab belongs to a group. The palette dismisses after a tab action succeeds.
 - In the group picker, select **New group** and enter a name. When the current tab belongs to a group, use **Rename group** or **Change group color** to update it in the browser.
 - **Fold group** collapses the current tab’s group. **Ungroup tabs** keeps its tabs open. **Delete group** closes every tab in the open group. Use the browser’s tab group menu to manage saved or synced copies.

@@ -12,7 +12,8 @@
     "favicon",
     "tabGroups",
     "activeTab",
-    "scripting"
+    "scripting",
+    "browsingData"
   ],
   "icons": {
     "16": "icons/spot-16.png",

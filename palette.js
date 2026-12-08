@@ -11,6 +11,7 @@ const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 const paletteUrl = chrome.runtime.getURL('palette.html');
+const zoomLevels = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 // The tabGroups API exposes color names. The browser renders the selected color in its own theme.
 const groupColors = {
   grey: '#dadce0',
@@ -131,6 +132,9 @@ function currentTabCommands() {
   const current = tabs.find(tab => tab.id === sourceTabId);
   const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
   const noGroup = 'Current tab is not in a group';
+  const muted = Boolean(current?.mutedInfo?.muted);
+  const isWebsite = /^https?:\/\//i.test(current?.url ?? '');
+  const canPrint = isWebsite || current?.url?.startsWith('file://');
   return [
     command('Close current tab', 'Close the tab that opened Spot Tab', closeCurrentTab, { destructive: true }),
     command('Close other tabs', 'Keep the current tab and pinned tabs',
@@ -141,6 +145,16 @@ function currentTabCommands() {
     command('Move tab right', 'Current tab', () => moveCurrentTab(1), { icon: '→' }),
     command('Move tab to leftmost position', 'Current tab', () => moveCurrentTab(-1, true), { icon: '⇤' }),
     command('Move tab to rightmost position', 'Current tab', () => moveCurrentTab(1, true), { icon: '⇥' }),
+    command('Print', canPrint ? 'Current page' : 'Available on webpages',
+      () => completeBrowserAction({ type: 'palette-print' }), { disabled: !canPrint }),
+    command('Zoom in', 'Current tab', () => changeZoom(1)),
+    command('Zoom out', 'Current tab', () => changeZoom(-1)),
+    command('Reset zoom', 'Current tab', () => changeZoom(0)),
+    command('Hard reload', isWebsite ? 'Clear site cache and reload' : 'Available on websites',
+      () => completeBrowserAction({ type: 'palette-hard-reload' }), { disabled: !isWebsite }),
+    command('Duplicate', 'Open a copy in a new tab', () => dismissAfter(chrome.tabs.duplicate(sourceTabId))),
+    command(muted ? 'Unmute' : 'Mute', 'Current tab',
+      () => dismissAfter(chrome.tabs.update(sourceTabId, { muted: !muted }))),
     command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
       chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
     command('Rename group', grouped ? 'Current tab’s group' : noGroup,
@@ -165,6 +179,10 @@ function currentRows(query) {
   const create = command(action.title, action.description, () => openDestination(action), { action, icon: '+' });
   const commands = [
     ...currentTabCommands(),
+    command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
+    command('Downloads', 'Open browser downloads', () => openDestination({ url: 'chrome://downloads/' })),
+    command('New window', 'Open a browser window',
+      () => dismissAfter(chrome.windows.create({ incognito: privateWindow }))),
     command('Open new tab in group', '', () => destinationChoices({})),
     settingsRow(),
     command('About Spot Tab', 'Help, shortcuts, and docs',
@@ -195,14 +213,36 @@ function tabActions(entry) {
   ], query));
 }
 
-async function completeNavigation(message) {
-  const result = await chrome.runtime.sendMessage({ ...message, windowId: sourceWindowId });
+async function completeBrowserAction(message) {
+  const result = await chrome.runtime.sendMessage({ ...message, sourceTabId, windowId: sourceWindowId });
   if (!result?.ok) throw new Error(result?.error || 'Could not complete that action.');
   await dismiss();
 }
 
+async function dismissAfter(operation) {
+  await operation;
+  await dismiss();
+}
+
+async function changeZoom(direction) {
+  let factor = 0;
+  if (direction !== 0) {
+    const current = await chrome.tabs.getZoom(sourceTabId);
+    const tolerance = 0.001;
+    factor = direction > 0
+      ? zoomLevels.find(level => level > current + tolerance)
+      : zoomLevels.findLast(level => level < current - tolerance);
+    if (factor === undefined) {
+      status('The current tab is already at the zoom limit.');
+      return;
+    }
+  }
+  await chrome.tabs.setZoomSettings(sourceTabId, { mode: 'automatic', scope: 'per-tab' });
+  await dismissAfter(chrome.tabs.setZoom(sourceTabId, factor));
+}
+
 function focusTab(tabId) {
-  return completeNavigation({ type: 'palette-switch-tab', tabId });
+  return completeBrowserAction({ type: 'palette-switch-tab', tabId });
 }
 
 async function closeCurrentTab() {
@@ -356,7 +396,7 @@ async function ungroupCurrentTab() {
 }
 
 function openDestination(action, groupId) {
-  return completeNavigation({ type: 'palette-open-tab', action, groupId });
+  return completeBrowserAction({ type: 'palette-open-tab', action, groupId });
 }
 
 function faviconFor(tab) {
@@ -517,7 +557,7 @@ results.addEventListener('contextmenu', event => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
-  if (tabId !== sourceTabId || (change.groupId === undefined && change.pinned === undefined)) return;
+  if (tabId !== sourceTabId || !['groupId', 'pinned', 'mutedInfo', 'url'].some(key => key in change)) return;
   tabs = tabs.map(item => item.id === tabId ? tab : item);
   if (!busy) render(selected);
 });
