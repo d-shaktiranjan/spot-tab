@@ -71,6 +71,8 @@ function mountOverlay(url) {
     "backdrop-filter:blur(9px) brightness(.66) saturate(110%);" +
     "box-shadow:0 24px 58px #0006,0 2px 10px #0005;";
   frame.src = url;
+  // A cross-origin frame cannot take focus itself, so the page focuses it once it loads.
+  frame.addEventListener("load", () => frame.focus());
   shadow.append(frame);
 
   function close() {
@@ -91,6 +93,7 @@ function mountOverlay(url) {
     if (message.type === "overlay-ready" && message.token === token) {
       clearTimeout(timeout);
       ready("opened");
+      frame.focus();
     }
     if (
       message.type === "overlay-size" &&

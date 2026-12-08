@@ -37,6 +37,11 @@ let busy = false;
 let sizeRevision = 0;
 const steps = [];
 
+// The overlay frame gains focus after the page focuses it, so pass that focus to the search field.
+window.addEventListener('focus', () => {
+  if (document.activeElement !== search) search.focus();
+});
+
 async function dismiss() {
   if (!overlay) {
     window.close();
