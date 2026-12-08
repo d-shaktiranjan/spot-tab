@@ -532,6 +532,9 @@ document.addEventListener('keydown', event => {
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     select(selected + (event.key === 'ArrowDown' ? 1 : -1));
+  } else if (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && ['n', 'p'].includes(event.key.toLowerCase())) {
+    event.preventDefault();
+    select(selected + (event.key.toLowerCase() === 'n' ? 1 : -1));
   } else if (event.key === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
     if (event.repeat) return;
