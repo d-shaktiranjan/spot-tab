@@ -6,7 +6,7 @@ function faviconFor(tab, isBrave) {
   const browserPage = /^(chrome|brave):\/\//i.test(pageUrl);
   if (!tab.favIconUrl && !browserPage) return null;
   if (isBrave && !tab.favIconUrl && /^(chrome|brave):\/\/newtab\/?(?:[?#]|$)/i.test(pageUrl)) {
-    return { url: chrome.runtime.getURL('icons/brave-new-tab.png'), tint: false };
+    return { url: new URL('./icons/brave-new-tab.png', import.meta.url).href, tint: false };
   }
   const url = new URL(chrome.runtime.getURL('/_favicon/'));
   url.searchParams.set('pageUrl', pageUrl);

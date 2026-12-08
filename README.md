@@ -31,22 +31,24 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 
 See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.
 
-| File                                             | Purpose                                                                              |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `manifest.json`                                  | Extension entry points, permissions, and the default shortcut                        |
-| `background.js`, `overlay.js`                    | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
-| `palette.html`, `palette.js`, `palette.css`      | Search, commands, and navigation in the shared launcher UI                           |
-| `palette-results.js`                             | Render result rows, favicons, and current-tab indicators                             |
-| `search.js`                                      | Rank tab matches and resolve new-tab searches or URLs                                |
-| `tab-actions.js`, `split-view.js`                | Run browser operations on tabs and native split views                                |
-| `settings.html`, `settings.js`, `preferences.js` | Preferences UI and defaults                                                          |
+The extension source and icons live in `src/`. The root `manifest.json` points the browser to its entry points.
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Extension entry points, permissions, and the default shortcut |
+| `src/background.js`, `src/overlay.js` | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
+| `src/palette.html`, `src/palette.js`, `src/palette.css` | Search, commands, and navigation in the shared launcher UI |
+| `src/palette-results.js` | Render result rows, favicons, and current-tab indicators |
+| `src/search.js` | Rank tab matches and resolve new-tab searches or URLs |
+| `src/tab-actions.js`, `src/split-view.js` | Run browser operations on tabs and native split views |
+| `src/settings.html`, `src/settings.js`, `src/preferences.js` | Preferences UI and defaults |
 
 ## Chrome Web Store
 
-Zip the extension files with `manifest.json` at the root. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Zip `manifest.json` and `src/`, keeping `manifest.json` at the root of the archive. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
 
 ## License and asset credits
 
 [MIT](LICENSE) applies to Spot Tab's original code that the project has the rights to license.
 
-The bundled `icons/brave-new-tab.png` comes from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png) and is licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).
+The bundled `src/icons/brave-new-tab.png` comes from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png) and is licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).

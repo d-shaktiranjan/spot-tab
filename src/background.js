@@ -2,7 +2,8 @@ import { mountOverlay } from "./overlay.js";
 import { defaultPreferences } from "./preferences.js";
 import { manageSplit } from "./split-view.js";
 
-const paletteUrl = chrome.runtime.getURL("palette.html");
+const palettePath = "src/palette.html";
+const paletteUrl = chrome.runtime.getURL(palettePath);
 const paletteActions = new Set([
   "palette-switch-tab",
   "palette-open-tab",
@@ -25,7 +26,7 @@ function launchPalette(tab) {
 function updateDefaultPopup() {
   queueAction(async () => {
     const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
-    await chrome.action.setPopup({ popup: alwaysTopRight ? "palette.html" : "" });
+    await chrome.action.setPopup({ popup: alwaysTopRight ? palettePath : "" });
   });
 }
 
@@ -37,7 +38,7 @@ async function openPalette(tab) {
 
   const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
   if (alwaysTopRight) {
-    await chrome.action.setPopup({ popup: "palette.html" });
+    await chrome.action.setPopup({ popup: palettePath });
     await openToolbarPopup(active);
     return;
   }
@@ -66,7 +67,7 @@ async function openPalette(tab) {
   }
   await chrome.storage.session.remove(key);
 
-  await chrome.action.setPopup({ tabId: active.id, popup: "palette.html" });
+  await chrome.action.setPopup({ tabId: active.id, popup: palettePath });
   await openToolbarPopup(active);
 }
 

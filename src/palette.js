@@ -118,7 +118,7 @@ function tabRows(query, makeRow) {
 
 function settingsRow() {
   return command('Spot Tab settings', 'Keyboard shortcut and launch keywords', async () => {
-    await openDestination({ url: chrome.runtime.getURL('settings.html') });
+    await openDestination({ url: new URL('./settings.html', import.meta.url).href });
   }, { icon: '›' });
 }
 
@@ -232,7 +232,7 @@ function currentRows(query) {
     command('Open new tab in group', '', () => destinationChoices({})),
     settingsRow(),
     command('About Spot Tab', 'Help, shortcuts, and docs',
-      () => openDestination({ url: chrome.runtime.getURL('about.html') }), { icon: 'ⓘ' })
+      () => openDestination({ url: new URL('./about.html', import.meta.url).href }), { icon: 'ⓘ' })
   ];
   const matchingCommands = query.trim() ? filterRows(commands, query) : [];
   return action.preferred || query.trim().toLowerCase() === 'new'
