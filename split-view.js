@@ -11,6 +11,14 @@ export function canPairWith(current, other) {
     current.pinned === other.pinned && current.groupId === other.groupId && splitId(other) === -1;
 }
 
+export function splitPanes(current, tabs) {
+  const id = splitId(current);
+  if (id === -1) return [];
+  const partner = tabs.find(tab => tab.id !== current.id && tab.windowId === current.windowId && splitId(tab) === id);
+  if (!partner) return [];
+  return current.index < partner.index ? [current, partner] : [partner, current];
+}
+
 export async function manageSplit({ tabId, windowId }, { operation, otherTabId, expectedSplitId }) {
   if (!supportsSplitView()) throw new Error('Split view is unavailable in this browser.');
 
@@ -29,15 +37,23 @@ export async function manageSplit({ tabId, windowId }, { operation, otherTabId, 
     return;
   }
 
-  const partner = tabs.find(tab => tab.id !== tabId && splitId(tab) === expectedSplitId);
-  if (expectedSplitId === -1 || !partner) throw new Error('The current tab is not split.');
+  const [left, right] = splitPanes(current, tabs);
+  if (!left || !right) throw new Error('The current tab is not split.');
+
+  if (operation === 'close-left' || operation === 'close-right') {
+    const pane = operation === 'close-left' ? left : right;
+    if (pane.id !== otherTabId) throw new Error('The split panes changed. Reopen Spot Tab and try again.');
+    await chrome.tabs.remove(pane.id);
+    return;
+  }
 
   if (operation === 'unsplit') {
     await chrome.tabs.unsplit(expectedSplitId);
     return;
   }
 
-  const partnerIsRight = partner.index > current.index;
+  const partnerIsRight = left.id === current.id;
+  const partner = partnerIsRight ? right : left;
   if (operation === 'swap') {
     await pairTabs(current, partner, !partnerIsRight, partner);
   } else if (operation === 'replace') {
