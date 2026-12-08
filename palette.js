@@ -11,6 +11,18 @@ const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 const paletteUrl = chrome.runtime.getURL('palette.html');
+// The tabGroups API exposes color names. The browser renders the selected color in its own theme.
+const groupColors = {
+  grey: '#dadce0',
+  blue: '#8ab4f8',
+  red: '#f28b82',
+  yellow: '#fdd663',
+  green: '#81c995',
+  pink: '#ff8bcb',
+  purple: '#c58af9',
+  cyan: '#78d9ec',
+  orange: '#fcad70'
+};
 document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
 
@@ -68,9 +80,9 @@ function groupTitle(group) {
   return group.title || 'Unnamed group';
 }
 
-function enterStep(title, placeholder, getRows, emptyText = 'No results') {
+function enterStep(title, placeholder, getRows, { emptyText = 'No results', initialQuery = '' } = {}) {
   steps.push({ title, placeholder, getRows, emptyText, previousQuery: search.value, previousSelection: selected });
-  search.value = '';
+  search.value = initialQuery;
   status();
   render();
   search.focus();
@@ -112,7 +124,7 @@ function destinationChoices(action) {
       group.windowId === sourceWindowId ? 'Group · This window' : 'Group · Another window',
       () => openDestination(action, group.id), { icon: '▤' }));
     return filterRows(rows, query);
-  }, 'No matching groups');
+  }, { emptyText: 'No matching groups' });
 }
 
 function currentTabCommands() {
@@ -126,6 +138,10 @@ function currentTabCommands() {
       () => closeFromCurrentTab(true), { destructive: true }),
     command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
       chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
+    command('Rename group', grouped ? 'Current tab’s group' : 'Current tab is not in a group',
+      renameCurrentGroup, { disabled: !grouped }),
+    command('Change group color', grouped ? 'Current tab’s group' : 'Current tab is not in a group',
+      chooseCurrentGroupColor, { disabled: !grouped }),
     command('Remove tab from group', grouped ? 'Current tab' : 'Current tab is not in a group',
       ungroupCurrentTab, { disabled: !grouped })
   ];
@@ -199,20 +215,69 @@ function chooseGroupForCurrentTab() {
     if (!current || current.pinned) return [];
     const rows = groups.filter(group => group.windowId === sourceWindowId && group.id !== current.groupId)
       .map(group => command(groupTitle(group), 'This window', () => groupCurrentTab(group.id), { icon: '▤' }));
-    rows.push(command('New group', '', () => groupCurrentTab(), { icon: '+' }));
+    rows.push(command('New group', 'Name a group for the current tab', nameNewGroup, { icon: '+' }));
     return filterRows(rows, query);
-  }, 'No matching groups for the current tab');
+  }, { emptyText: 'No matching groups for the current tab' });
 }
 
 async function groupCurrentTab(groupId) {
   const current = await chrome.tabs.get(sourceTabId);
   if (current.pinned || current.windowId !== sourceWindowId) throw new Error('The current tab moved or is pinned.');
-  const destination = groupId === undefined ? { createProperties: { windowId: sourceWindowId } } : { groupId };
-  if (groupId !== undefined && (await chrome.tabGroups.get(groupId)).windowId !== sourceWindowId) {
+  if ((await chrome.tabGroups.get(groupId)).windowId !== sourceWindowId) {
     throw new Error('The selected group moved to another window.');
   }
-  await chrome.tabs.group({ tabIds: sourceTabId, ...destination });
+  await chrome.tabs.group({ tabIds: sourceTabId, groupId });
   await dismiss();
+}
+
+function nameNewGroup() {
+  let newGroupId;
+  enterStep('New group', 'Enter a group name…', query => {
+    const title = query.trim();
+    return [command('Create group', title || 'Enter a group name', async () => {
+      const current = await chrome.tabs.get(sourceTabId);
+      if (current.pinned || current.windowId !== sourceWindowId) throw new Error('The current tab moved or is pinned.');
+      // If saving the name fails, retry it on the group this step already created.
+      if (newGroupId === undefined || current.groupId !== newGroupId) {
+        newGroupId = await chrome.tabs.group({ tabIds: sourceTabId, createProperties: { windowId: sourceWindowId } });
+      }
+      await chrome.tabGroups.update(newGroupId, { title });
+      await dismiss();
+    }, { disabled: !title, icon: '+' })];
+  });
+}
+
+async function getCurrentGroup() {
+  const current = await chrome.tabs.get(sourceTabId);
+  if (current.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) throw new Error('The current tab is not in a group.');
+  return chrome.tabGroups.get(current.groupId);
+}
+
+async function updateCurrentGroup(groupId, changes) {
+  const current = await chrome.tabs.get(sourceTabId);
+  if (current.groupId !== groupId) throw new Error('The current tab changed groups.');
+  await chrome.tabGroups.update(groupId, changes);
+  await dismiss();
+}
+
+async function renameCurrentGroup() {
+  const group = await getCurrentGroup();
+  enterStep('Rename group', 'Enter a group name…', query => {
+    const title = query.trim();
+    return [command('Save group name', title || 'Clear the group name',
+      () => updateCurrentGroup(group.id, { title }))];
+  }, { initialQuery: group.title ?? '' });
+  search.select();
+}
+
+async function chooseCurrentGroupColor() {
+  const group = await getCurrentGroup();
+  const colors = Object.keys(groupColors)
+    .sort((a, b) => Number(b === group.color) - Number(a === group.color));
+  enterStep('Group color', 'Find a color…', query => filterRows(colors.map(color =>
+    command(color[0].toUpperCase() + color.slice(1), color === group.color ? 'Current color' : '',
+      () => updateCurrentGroup(group.id, { color }), { swatch: groupColors[color] })
+  ), query), { emptyText: 'No matching colors' });
 }
 
 async function ungroupCurrentTab() {
@@ -251,6 +316,13 @@ function makeIcon(entry) {
   mark.className = 'mark';
   mark.textContent = entry.icon || (entry.tab ? '▣' : '›');
   mark.setAttribute('aria-hidden', 'true');
+  if (entry.swatch) {
+    mark.classList.add('has-icon');
+    const swatch = document.createElement('span');
+    swatch.className = 'group-color-swatch';
+    swatch.style.backgroundColor = entry.swatch;
+    mark.replaceChildren(swatch);
+  }
   const favicon = faviconFor(entry.tab);
   if (favicon) {
     const image = document.createElement('img');

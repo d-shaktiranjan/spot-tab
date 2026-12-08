@@ -14,6 +14,7 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
 - Search `close` or `group` to manage the tab marked **Current**, the one that opened Spot Tab. **Close current tab** closes it immediately. **Close other tabs** and **Close tabs to the right** keep pinned tabs and stay within that window.
 - **Add tab to group** opens the group picker for the current tab. **Remove tab from group** is available when the current tab belongs to a group. The palette dismisses after a tab action succeeds.
+- In the group picker, select **New group** and enter a name. When the current tab belongs to a group, use **Rename group** or **Change group color** to update it in the browser.
 - Highlight the current tab or a new-tab result and press **Shift Enter** or right-click to see its actions.
 - Press **Esc** or press **Backspace** with an empty search field to go back one step. Press **Esc** at the top level to dismiss.
 - Spot Tab opens a centered overlay on regular webpages. On protected pages such as New Tab, it opens a toolbar popup and leaves the page and its address intact. If a browser cannot open the popup from a shortcut, click the Spot Tab toolbar button.

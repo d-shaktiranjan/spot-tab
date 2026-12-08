@@ -157,6 +157,7 @@ button:focus-visible, .keyword-row input:focus-visible { outline: 2px solid var(
 
 .mark.has-icon { background: transparent; }
 .mark img { width: 17px; height: 17px; object-fit: contain; }
+.group-color-swatch { width: 14px; height: 14px; border-radius: 50%; }
 .browser-favicon { filter: brightness(0) invert(.86); }
 .result-details { display: flex; align-items: baseline; justify-content: space-between; min-width: 0; flex: 1; gap: 10px; }
 .result-title, .result-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
