@@ -56,7 +56,7 @@ function status(text = '') {
 }
 
 function resize() {
-  const height = 79 + entries.length * 42 + (message.hidden ? 0 : message.offsetHeight);
+  const height = 68 + entries.length * 36 + (message.hidden ? 0 : message.offsetHeight);
   if (overlay) {
     chrome.runtime.sendMessage({ type: 'palette-size', height, revision: ++sizeRevision }).catch(() => {});
   } else {

@@ -35,7 +35,7 @@ function mountOverlay(url) {
     border: "0",
     display: "grid",
     "place-items": "start center",
-    background: "rgb(12 16 25 / 25%)",
+    background: "transparent",
     "box-sizing": "border-box",
     "z-index": "2147483647",
   };
@@ -50,9 +50,9 @@ function mountOverlay(url) {
   frame.referrerPolicy = "no-referrer";
   frame.style.cssText =
     `width:min(620px,calc(100vw - 24px));height:min(404px,${availableHeight});` +
-    `margin-top:${top};border:0;border-radius:22px;` +
-    "backdrop-filter:blur(30px) saturate(145%);" +
-    "box-shadow:0 24px 72px #04060d70,0 5px 16px #04060d38;";
+    `margin-top:${top};border:0;border-radius:23px;` +
+    "backdrop-filter:blur(9px) brightness(.66) saturate(110%);" +
+    "box-shadow:0 24px 58px #0006,0 2px 10px #0005;";
   frame.src = url;
   shadow.append(frame);
 
