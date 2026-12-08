@@ -1,0 +1,39 @@
+name: Bug report
+description: Report something that went wrong in Spot Tab.
+body:
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Chrome Beta, Dev, or Canary
+        - Brave
+        - Brave Beta or Nightly
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser version and operating system
+      description: Include the browser name if you selected Other.
+      placeholder: Brave Nightly 1.103 on macOS
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Include the steps or the command that triggered the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recording (optional)
+      description: Attach an image or recording if it helps. Hide private tabs or personal information first.

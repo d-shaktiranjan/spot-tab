@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a new command or an improvement to Spot Tab.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your workflow and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Spot Tab to do?
+      description: Describe how the feature would work in the launcher or settings.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context (optional)
+      description: Include an example, screenshot, or browser-specific detail if helpful.
