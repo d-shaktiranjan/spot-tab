@@ -38,6 +38,11 @@ let busy = false;
 let sizeRevision = 0;
 const steps = [];
 
+// The overlay frame gains focus after the page focuses it, so pass that focus to the search field.
+window.addEventListener('focus', () => {
+  if (document.activeElement !== search) search.focus();
+});
+
 async function dismiss() {
   if (!overlay) {
     window.close();
@@ -576,6 +581,9 @@ document.addEventListener('keydown', event => {
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     select(selected + (event.key === 'ArrowDown' ? 1 : -1));
+  } else if (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && ['n', 'p'].includes(event.key.toLowerCase())) {
+    event.preventDefault();
+    select(selected + (event.key.toLowerCase() === 'n' ? 1 : -1));
   } else if (event.key === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
     if (event.repeat) return;
