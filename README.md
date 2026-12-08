@@ -43,8 +43,10 @@ Spot Tab runs directly from the source files in this repository. There are no bu
 
 ## Chrome Web Store
 
-Zip the extension files with `manifest.json` at the root. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Zip the extension files with `manifest.json` at the root. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
 
-## Asset credits
+## License and asset credits
 
-The Brave New Tab icon is from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png), licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).
+[MIT](LICENSE) applies to Spot Tab's original code that the project has the rights to license.
+
+The bundled `icons/brave-new-tab.png` comes from [Brave’s dark-theme favicon resources](https://github.com/brave/brave-core/blob/master/components/resources/default_200_percent/favicon_ntp_dark.png) and is licensed under [MPL 2.0](https://www.mozilla.org/MPL/2.0/).
