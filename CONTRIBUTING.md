@@ -15,6 +15,7 @@ The [source map in the README](README.md#contributing) shows where to find the l
 
 - Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
 - For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.
+- Format supported files from the repository root with `npx prettier@3.10.2 --write .`. Use `npx prettier@3.10.2 --check .` to check formatting without changing files.
 - Run `git diff --check` to catch whitespace issues.
 
 ## Open a pull request

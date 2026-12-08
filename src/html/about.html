@@ -1,59 +1,133 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About Spot Tab</title>
-  <link rel="icon" href="../icons/spot-32.png">
-  <link rel="stylesheet" href="../css/palette.css">
-</head>
-<body>
-  <main class="about">
-    <header class="about-header">
-      <img src="../icons/spot-48.png" width="40" height="40" alt="">
-      <div>
-        <h1>About Spot Tab</h1>
-        <p>A keyboard-first launcher for finding and managing your browser tabs.</p>
-      </div>
-    </header>
-
-    <section class="about-section">
-      <h2>Keyboard shortcuts</h2>
-      <dl class="shortcut-list">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Spot Tab</title>
+    <link rel="icon" href="../icons/spot-32.png" />
+    <link rel="stylesheet" href="../css/palette.css" />
+  </head>
+  <body>
+    <main class="about">
+      <header class="about-header">
+        <img src="../icons/spot-48.png" width="40" height="40" alt="" />
         <div>
-          <dt>Open Spot Tab</dt>
-          <dd><kbd>⌘ Shift P</kbd> on Mac or <kbd>Ctrl Shift P</kbd> on Windows and Linux</dd>
+          <h1>About Spot Tab</h1>
+          <p>A keyboard-first launcher for finding and managing your browser tabs.</p>
         </div>
-        <div><dt>Move through results</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl P</kbd> <kbd>Ctrl N</kbd></dd></div>
-        <div><dt>Run the selected result</dt><dd><kbd>Enter</kbd></dd></div>
-        <div><dt>Show actions for the current tab or a new-tab result</dt><dd><kbd>Shift Enter</kbd> or right-click</dd></div>
-        <div><dt>Go back or dismiss the launcher</dt><dd><kbd>Esc</kbd></dd></div>
-      </dl>
-      <p>With an empty search field, <kbd>Backspace</kbd> also goes back one step. You can open the launcher from the toolbar or change its shortcut in <a href="settings.html">Spot Tab settings</a>.</p>
-    </section>
+      </header>
 
-    <section class="about-section">
-      <h2>Find, open, and manage tabs</h2>
-      <ul>
-        <li>Search by page title or address. Type <code>new</code> for a blank tab, enter a URL to open a site, or use a launch keyword such as <code>yt ambient music</code>. Edit keywords in <a href="settings.html">Spot Tab settings</a>.</li>
-        <li><strong>Close current tab</strong> closes the tab marked <strong>Current</strong>, the one that opened Spot Tab. <strong>Close other tabs</strong> and <strong>Close tabs to the right</strong> use that tab as their starting point. They only close tabs in that window and keep pinned tabs.</li>
-        <li>Search <code>move tab</code> to move the current tab left, right, or to either end. Pinned tabs move within the pinned section, and grouped tabs move within their group.</li>
-        <li>Search <code>split</code> to pair the current tab with another tab on supported browsers. <strong>Replace</strong> puts the selected tab in the current pane and keeps the displaced tab open. <strong>Swap</strong> reverses the panes, and <strong>Unsplit</strong> separates them.</li>
-        <li><strong>Close left</strong> and <strong>Close right</strong> close one pane and keep the other tab open. In stacked view, they target the top and bottom panes respectively. Use the browser’s split-view menu to change the layout.</li>
-        <li>Search <strong>History</strong>, <strong>Downloads</strong>, or <strong>New window</strong> to open those browser views. Use <strong>Print</strong>, <strong>Zoom in</strong>, <strong>Zoom out</strong>, <strong>Reset zoom</strong>, <strong>Duplicate</strong>, or <strong>Mute</strong> / <strong>Unmute</strong> for the current tab.</li>
-        <li><strong>Hard reload</strong> clears the current website’s browser cache and reloads the tab. Cookies and site storage stay intact.</li>
-        <li><strong>Add tab to group</strong> opens the group picker for the current tab. <strong>Remove tab from group</strong> is available when that tab belongs to a group. Use <strong>Open new tab in group</strong> to create a tab in an existing group.</li>
-        <li>Choose <strong>New group</strong> in the group picker and enter a name. To edit the current tab’s group, search for <strong>Rename group</strong> or <strong>Change group color</strong>. The color picker shows the group’s current browser color first.</li>
-        <li><strong>Fold group</strong> collapses the current tab’s group. <strong>Ungroup tabs</strong> removes the group and keeps its tabs open. <strong>Delete group</strong> closes every tab in the open group. Use the browser’s tab group menu to manage saved or synced copies.</li>
-      </ul>
-    </section>
+      <section class="about-section">
+        <h2>Keyboard shortcuts</h2>
+        <dl class="shortcut-list">
+          <div>
+            <dt>Open Spot Tab</dt>
+            <dd><kbd>⌘ Shift P</kbd> on Mac or <kbd>Ctrl Shift P</kbd> on Windows and Linux</dd>
+          </div>
+          <div>
+            <dt>Move through results</dt>
+            <dd><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl P</kbd> <kbd>Ctrl N</kbd></dd>
+          </div>
+          <div>
+            <dt>Run the selected result</dt>
+            <dd><kbd>Enter</kbd></dd>
+          </div>
+          <div>
+            <dt>Show actions for the current tab or a new-tab result</dt>
+            <dd><kbd>Shift Enter</kbd> or right-click</dd>
+          </div>
+          <div>
+            <dt>Go back or dismiss the launcher</dt>
+            <dd><kbd>Esc</kbd></dd>
+          </div>
+        </dl>
+        <p>
+          With an empty search field, <kbd>Backspace</kbd> also goes back one step. You can open the
+          launcher from the toolbar or change its shortcut in
+          <a href="settings.html">Spot Tab settings</a>.
+        </p>
+      </section>
 
-    <section class="about-section">
-      <h2>Why does Spot Tab open in the toolbar on New Tab?</h2>
-      <p>Spot Tab opens near the center on regular webpages. Chrome and Brave protect built-in pages such as New Tab from extension overlays. On those pages, Spot Tab uses the browser’s popup, which is anchored to the toolbar. The built-in New Tab page and its address stay intact. If the shortcut doesn’t open the popup there, click the Spot Tab icon in the toolbar.</p>
-      <p>Enable <strong>Always open in the top-right</strong> in <a href="settings.html">Spot Tab settings</a> to use the toolbar popup on every page. This setting is off by default.</p>
-      <p><a href="https://developer.chrome.com/docs/extensions/develop/concepts/activeTab">Chrome’s guide to extension permissions</a></p>
-    </section>
-  </main>
-</body>
+      <section class="about-section">
+        <h2>Find, open, and manage tabs</h2>
+        <ul>
+          <li>
+            Search by page title or address. Type <code>new</code> for a blank tab, enter a URL to
+            open a site, or use a launch keyword such as <code>yt ambient music</code>. Edit
+            keywords in <a href="settings.html">Spot Tab settings</a>.
+          </li>
+          <li>
+            <strong>Close current tab</strong> closes the tab marked <strong>Current</strong>, the
+            one that opened Spot Tab. <strong>Close other tabs</strong> and
+            <strong>Close tabs to the right</strong> use that tab as their starting point. They only
+            close tabs in that window and keep pinned tabs.
+          </li>
+          <li>
+            Search <code>move tab</code> to move the current tab left, right, or to either end.
+            Pinned tabs move within the pinned section, and grouped tabs move within their group.
+          </li>
+          <li>
+            Search <code>split</code> to pair the current tab with another tab on supported
+            browsers. <strong>Replace</strong> puts the selected tab in the current pane and keeps
+            the displaced tab open. <strong>Swap</strong> reverses the panes, and
+            <strong>Unsplit</strong> separates them.
+          </li>
+          <li>
+            <strong>Close left</strong> and <strong>Close right</strong> close one pane and keep the
+            other tab open. In stacked view, they target the top and bottom panes respectively. Use
+            the browser’s split-view menu to change the layout.
+          </li>
+          <li>
+            Search <strong>History</strong>, <strong>Downloads</strong>, or
+            <strong>New window</strong> to open those browser views. Use <strong>Print</strong>,
+            <strong>Zoom in</strong>, <strong>Zoom out</strong>, <strong>Reset zoom</strong>,
+            <strong>Duplicate</strong>, or <strong>Mute</strong> / <strong>Unmute</strong> for the
+            current tab.
+          </li>
+          <li>
+            <strong>Hard reload</strong> clears the current website’s browser cache and reloads the
+            tab. Cookies and site storage stay intact.
+          </li>
+          <li>
+            <strong>Add tab to group</strong> opens the group picker for the current tab.
+            <strong>Remove tab from group</strong> is available when that tab belongs to a group.
+            Use <strong>Open new tab in group</strong> to create a tab in an existing group.
+          </li>
+          <li>
+            Choose <strong>New group</strong> in the group picker and enter a name. To edit the
+            current tab’s group, search for <strong>Rename group</strong> or
+            <strong>Change group color</strong>. The color picker shows the group’s current browser
+            color first.
+          </li>
+          <li>
+            <strong>Fold group</strong> collapses the current tab’s group.
+            <strong>Ungroup tabs</strong> removes the group and keeps its tabs open.
+            <strong>Delete group</strong> closes every tab in the open group. Use the browser’s tab
+            group menu to manage saved or synced copies.
+          </li>
+        </ul>
+      </section>
+
+      <section class="about-section">
+        <h2>Why does Spot Tab open in the toolbar on New Tab?</h2>
+        <p>
+          Spot Tab opens near the center on regular webpages. Chrome and Brave protect built-in
+          pages such as New Tab from extension overlays. On those pages, Spot Tab uses the browser’s
+          popup, which is anchored to the toolbar. The built-in New Tab page and its address stay
+          intact. If the shortcut doesn’t open the popup there, click the Spot Tab icon in the
+          toolbar.
+        </p>
+        <p>
+          Enable <strong>Always open in the top-right</strong> in
+          <a href="settings.html">Spot Tab settings</a> to use the toolbar popup on every page. This
+          setting is off by default.
+        </p>
+        <p>
+          <a href="https://developer.chrome.com/docs/extensions/develop/concepts/activeTab"
+            >Chrome’s guide to extension permissions</a
+          >
+        </p>
+      </section>
+    </main>
+  </body>
 </html>

@@ -32,11 +32,15 @@ function makeIcon(entry, isBrave) {
     image.alt = '';
     image.hidden = true;
     if (favicon.tint) image.className = 'browser-favicon';
-    image.addEventListener('load', () => {
-      mark.replaceChildren(image);
-      mark.classList.add('has-icon');
-      image.hidden = false;
-    }, { once: true });
+    image.addEventListener(
+      'load',
+      () => {
+        mark.replaceChildren(image);
+        mark.classList.add('has-icon');
+        image.hidden = false;
+      },
+      { once: true },
+    );
     image.addEventListener('error', () => image.remove(), { once: true });
     mark.append(image);
     image.src = favicon.url;
