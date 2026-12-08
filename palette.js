@@ -115,20 +115,20 @@ function destinationChoices(action) {
   }, 'No matching groups');
 }
 
-function bulkCloseCommands() {
+function currentTabCommands() {
+  const current = tabs.find(tab => tab.id === sourceTabId);
+  const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
   return [
+    command('Close current tab', 'Close the tab that opened Spot Tab', closeCurrentTab, { destructive: true }),
     command('Close other tabs', 'Keep the current tab and pinned tabs',
       () => closeFromCurrentTab(false), { destructive: true }),
     command('Close tabs to the right', 'From the current tab',
-      () => closeFromCurrentTab(true), { destructive: true })
+      () => closeFromCurrentTab(true), { destructive: true }),
+    command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
+      chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
+    command('Remove tab from group', grouped ? 'Current tab' : 'Current tab is not in a group',
+      ungroupCurrentTab, { disabled: !grouped })
   ];
-}
-
-function ungroupCommand() {
-  const current = tabs.find(tab => tab.id === sourceTabId);
-  const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
-  return command('Remove tab from group', grouped ? 'Current tab' : 'Current tab is not in a group',
-    ungroupCurrentTab, { disabled: !grouped });
 }
 
 function currentRows(query) {
@@ -137,11 +137,8 @@ function currentRows(query) {
   const action = newTabAction(query, keywords);
   const create = command(action.title, action.description, () => openDestination(action), { action, icon: '+' });
   const commands = [
-    command('Close tab', 'Choose a tab to close', () => chooseTab('Close tab', closeTab)),
-    ...bulkCloseCommands(),
+    ...currentTabCommands(),
     command('Open new tab in group', '', () => destinationChoices({})),
-    command('Add tab to group', '', () => chooseTab('Add tab to group', addToGroup, tab => !tab.pinned)),
-    ungroupCommand(),
     settingsRow(),
     command('About Spot Tab', 'Help, shortcuts, and docs',
       () => openDestination({ url: chrome.runtime.getURL('about.html') }), { icon: 'ⓘ' })
@@ -150,11 +147,6 @@ function currentRows(query) {
   return action.preferred || query.trim().toLowerCase() === 'new'
     ? [create, ...tabMatches, ...matchingCommands]
     : [...tabMatches, ...matchingCommands, create];
-}
-
-function chooseTab(title, run, eligible = () => true) {
-  enterStep(title, 'Find a tab…', query => tabRows(query, tab => command(label(tab), getTabHost(tab),
-    () => run(tab), { tab, disabled: !eligible(tab) })).filter(row => !row.disabled));
 }
 
 function tabActions(entry) {
@@ -171,10 +163,7 @@ function tabActions(entry) {
   const { tab } = entry;
   enterStep(label(tab), 'Find an action…', query => filterRows([
     command('Switch to tab', '', () => focusTab(tab.id)),
-    command('Close tab', '', () => closeTab(tab), { destructive: true }),
-    ...bulkCloseCommands(),
-    ...(tab.pinned ? [] : [command('Add tab to group', '', () => addToGroup(tab))]),
-    ungroupCommand(),
+    ...(tab.id === sourceTabId ? currentTabCommands() : []),
     command('Open new tab in group', '', () => destinationChoices({}))
   ], query));
 }
@@ -189,8 +178,8 @@ function focusTab(tabId) {
   return completeNavigation({ type: 'palette-switch-tab', tabId });
 }
 
-async function closeTab(tab) {
-  await chrome.tabs.remove(tab.id);
+async function closeCurrentTab() {
+  await chrome.tabs.remove(sourceTabId);
   await dismiss();
 }
 
@@ -204,19 +193,25 @@ async function closeFromCurrentTab(right) {
   await dismiss();
 }
 
-function addToGroup(tab) {
-  enterStep('Add to group', 'Find a group…', query => filterRows([
-    ...groups.filter(group => group.windowId === tab.windowId && group.id !== tab.groupId)
-      .map(group => command(groupTitle(group), 'This window', () => assignGroup(tab, group.id), { icon: '▤' })),
-    command('New group', '', () => assignGroup(tab), { icon: '+' })
-  ], query));
+function chooseGroupForCurrentTab() {
+  enterStep('Add current tab to group', 'Find a group…', query => {
+    const current = tabs.find(tab => tab.id === sourceTabId);
+    if (!current || current.pinned) return [];
+    const rows = groups.filter(group => group.windowId === sourceWindowId && group.id !== current.groupId)
+      .map(group => command(groupTitle(group), 'This window', () => groupCurrentTab(group.id), { icon: '▤' }));
+    rows.push(command('New group', '', () => groupCurrentTab(), { icon: '+' }));
+    return filterRows(rows, query);
+  }, 'No matching groups for the current tab');
 }
 
-async function assignGroup(tab, id) {
-  const current = await chrome.tabs.get(tab.id);
-  if (current.pinned || current.windowId !== tab.windowId) throw new Error('The selected tab moved or is pinned.');
-  const destination = id === undefined ? { createProperties: { windowId: tab.windowId } } : { groupId: id };
-  await chrome.tabs.group({ tabIds: tab.id, ...destination });
+async function groupCurrentTab(groupId) {
+  const current = await chrome.tabs.get(sourceTabId);
+  if (current.pinned || current.windowId !== sourceWindowId) throw new Error('The current tab moved or is pinned.');
+  const destination = groupId === undefined ? { createProperties: { windowId: sourceWindowId } } : { groupId };
+  if (groupId !== undefined && (await chrome.tabGroups.get(groupId)).windowId !== sourceWindowId) {
+    throw new Error('The selected group moved to another window.');
+  }
+  await chrome.tabs.group({ tabIds: sourceTabId, ...destination });
   await dismiss();
 }
 
@@ -386,7 +381,7 @@ results.addEventListener('contextmenu', event => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
-  if (tabId !== sourceTabId || change.groupId === undefined) return;
+  if (tabId !== sourceTabId || (change.groupId === undefined && change.pinned === undefined)) return;
   tabs = tabs.map(item => item.id === tabId ? tab : item);
   if (!busy) render(selected);
 });
