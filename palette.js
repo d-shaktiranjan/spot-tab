@@ -182,7 +182,7 @@ function splitCommands(current) {
   }
   const [left, right] = splitPanes(current, tabs);
   const commands = [
-    command('Replace', 'Choose a different split tab', () => chooseSplitTab(current, 'replace')),
+    command('Replace', 'Replace the current split tab', () => chooseSplitTab(current, 'replace')),
     command('Swap', 'Reverse the split panes', () => runSplitAction('swap', expectedSplitId)),
     command('Unsplit', 'Keep both tabs open', () => runSplitAction('unsplit', expectedSplitId))
   ];
@@ -199,7 +199,7 @@ function splitCommands(current) {
 
 function chooseSplitTab(current, operation) {
   const expectedSplitId = splitId(current);
-  enterStep(operation === 'split' ? 'Split' : 'Replace split tab', 'Find a tab…', query => {
+  enterStep(operation === 'split' ? 'Split' : 'Replace current tab', 'Find a tab…', query => {
     const rows = tabRows(query, tab => command(label(tab), getTabHost(tab),
       () => runSplitAction(operation, expectedSplitId, tab.id), { tab }))
       .filter(row => canPairWith(current, row.tab));

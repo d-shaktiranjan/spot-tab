@@ -59,29 +59,30 @@ export async function manageSplit({ tabId, windowId }, { operation, otherTabId, 
   } else if (operation === 'replace') {
     const other = tabs.find(tab => tab.id === otherTabId);
     if (!other || !canPairWith(current, other)) throw new Error('That tab can no longer be paired.');
-    await pairTabs(current, other, partnerIsRight, partner);
+    await pairTabs(partner, other, !partnerIsRight, current);
+    await chrome.tabs.update(other.id, { active: true });
   } else {
     throw new Error('This split view action is unavailable.');
   }
 }
 
-async function pairTabs(current, other, toRight, previousPartner) {
-  const index = current.index - Number(other.index < current.index) + Number(toRight);
+async function pairTabs(anchor, other, toRight, previousPartner) {
+  const index = anchor.index - Number(other.index < anchor.index) + Number(toRight);
   let moved = false;
-  if (previousPartner) await chrome.tabs.unsplit(splitId(current));
+  if (previousPartner) await chrome.tabs.unsplit(splitId(anchor));
 
   try {
     if (other.index !== index) {
       await chrome.tabs.move(other.id, { index });
       moved = true;
     }
-    await chrome.tabs.createSplit(toRight ? [current.id, other.id] : [other.id, current.id]);
+    await chrome.tabs.createSplit(toRight ? [anchor.id, other.id] : [other.id, anchor.id]);
   } catch (error) {
     // Restore the original position and split where possible if pairing fails.
     if (moved) await chrome.tabs.move(other.id, { index: other.index }).catch(() => {});
     if (previousPartner) {
-      const originalOrder = previousPartner.index < current.index
-        ? [previousPartner.id, current.id] : [current.id, previousPartner.id];
+      const originalOrder = previousPartner.index < anchor.index
+        ? [previousPartner.id, anchor.id] : [anchor.id, previousPartner.id];
       await chrome.tabs.createSplit(originalOrder).catch(() => {});
     }
     throw error;
