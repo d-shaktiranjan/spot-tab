@@ -11,11 +11,13 @@ const message = byId('message');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 const paletteUrl = chrome.runtime.getURL('palette.html');
+document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
 let groups = [];
 let keywords = defaultKeywords;
+let isBrave = false;
 let entries = [];
 let selected = 0;
 let busy = false;
@@ -231,20 +233,41 @@ function openDestination(action, groupId) {
   return completeNavigation({ type: 'palette-open-tab', action, groupId });
 }
 
+function faviconFor(tab) {
+  const pageUrl = tab?.url;
+  if (!pageUrl) return null;
+
+  // Chromium exposes WebUI favicons here even when tabs.Tab.favIconUrl is empty.
+  const browserPage = /^(chrome|brave):\/\//i.test(pageUrl);
+  if (!tab.favIconUrl && !browserPage) return null;
+  if (isBrave && !tab.favIconUrl && /^(chrome|brave):\/\/newtab\/?(?:[?#]|$)/i.test(pageUrl)) {
+    return { url: chrome.runtime.getURL('icons/brave-new-tab.png'), tint: false };
+  }
+  const url = new URL(chrome.runtime.getURL('/_favicon/'));
+  url.searchParams.set('pageUrl', pageUrl);
+  url.searchParams.set('size', '32');
+  return { url: url.href, tint: browserPage && !tab.favIconUrl };
+}
+
 function makeIcon(entry) {
   const mark = document.createElement('span');
   mark.className = 'mark';
   mark.textContent = entry.icon || (entry.tab ? '▣' : '›');
   mark.setAttribute('aria-hidden', 'true');
-  if (entry.tab?.favIconUrl && entry.tab.url) {
-    const url = new URL(chrome.runtime.getURL('/_favicon/'));
-    url.searchParams.set('pageUrl', entry.tab.url);
-    url.searchParams.set('size', '32');
+  const favicon = faviconFor(entry.tab);
+  if (favicon) {
     const image = document.createElement('img');
     image.alt = '';
-    image.src = url.href;
-    image.addEventListener('error', () => image.remove());
+    image.hidden = true;
+    if (favicon.tint) image.className = 'browser-favicon';
+    image.addEventListener('load', () => {
+      mark.replaceChildren(image);
+      mark.classList.add('has-icon');
+      image.hidden = false;
+    }, { once: true });
+    image.addEventListener('error', () => image.remove(), { once: true });
     mark.append(image);
+    image.src = favicon.url;
   }
   return mark;
 }
@@ -371,6 +394,7 @@ window.addEventListener('blur', () => window.setTimeout(() => {
 }, 140));
 const stored = await chrome.storage.local.get('keywords');
 keywords = stored.keywords ?? defaultKeywords;
+isBrave = Boolean(await navigator.brave?.isBrave().catch(() => false));
 
 try {
   await refresh();

@@ -1,35 +1,42 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spot Tab Settings</title>
   <link rel="stylesheet" href="palette.css">
 </head>
+
 <body>
-    <section id="settings" class="settings" aria-label="Settings">
-      <div class="settings-header">
-        <h1>Settings</h1>
-      </div>
-      <div class="settings-body">
-        <div class="setting-row">
-          <div><h2>Open Spot Tab</h2><p id="shortcut-status">Change the keyboard shortcut in your browser.</p></div>
-          <button type="button" class="small-button" id="change-shortcut">Edit shortcut ↗</button>
+  <section id="settings" class="settings" aria-label="Settings">
+    <div class="settings-header">
+      <h1>Settings</h1>
+    </div>
+    <div class="settings-body">
+      <div class="setting-row">
+        <div>
+          <h2>Open Spot Tab</h2>
+          <p id="shortcut-status">Change the keyboard shortcut in your browser.</p>
         </div>
-        <div class="keyword-section">
-          <h2>Launch keywords</h2>
-          <p>Type a keyword followed by a search, like <code>yt ambient music</code>. Use <code>{query}</code> in a URL to insert your search, or enter a fixed URL to open a site.</p>
-          <form id="keyword-form">
-            <div id="keyword-fields"></div>
-            <div class="form-actions">
-              <button type="button" id="add-keyword" class="small-button">+ Add keyword</button>
-              <button type="submit" class="small-button primary">Save keywords</button>
-            </div>
-            <p id="settings-status" role="status"></p>
-          </form>
-        </div>
+        <button type="button" class="small-button" id="change-shortcut">Edit shortcut ↗</button>
       </div>
-    </section>
+      <div class="keyword-section">
+        <h2>Launch keywords</h2>
+        <p>Type a keyword followed by a search, like <code>yt ambient music</code>. Use <code>{query}</code> in a URL to
+          insert your search, or enter a fixed URL to open a site.</p>
+        <form id="keyword-form">
+          <div id="keyword-fields"></div>
+          <div class="form-actions">
+            <button type="button" id="add-keyword" class="small-button">+ Add keyword</button>
+            <button type="submit" class="small-button primary">Save keywords</button>
+          </div>
+          <p id="settings-status" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
   <script type="module" src="settings.js"></script>
 </body>
+
 </html>
