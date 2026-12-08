@@ -137,6 +137,10 @@ function currentTabCommands() {
       () => closeFromCurrentTab(false), { destructive: true }),
     command('Close tabs to the right', 'From the current tab',
       () => closeFromCurrentTab(true), { destructive: true }),
+    command('Move tab left', 'Current tab', () => moveCurrentTab(-1), { icon: '←' }),
+    command('Move tab right', 'Current tab', () => moveCurrentTab(1), { icon: '→' }),
+    command('Move tab to leftmost position', 'Current tab', () => moveCurrentTab(-1, true), { icon: '⇤' }),
+    command('Move tab to rightmost position', 'Current tab', () => moveCurrentTab(1, true), { icon: '⇥' }),
     command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
       chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
     command('Rename group', grouped ? 'Current tab’s group' : noGroup,
@@ -213,6 +217,36 @@ async function closeFromCurrentTab(right) {
   const ids = windowTabs.filter(item => item.id !== anchor.id && !item.pinned && !isPaletteTab(item) &&
     (!right || item.index > anchor.index)).map(item => item.id);
   if (ids.length) await chrome.tabs.remove(ids);
+  await dismiss();
+}
+
+async function moveCurrentTab(direction, toEdge = false) {
+  const windowTabs = await chrome.tabs.query({ windowId: sourceWindowId });
+  const current = windowTabs.find(tab => tab.id === sourceTabId);
+  if (!current) throw new Error('The tab that opened Spot Tab moved or closed.');
+
+  const ungrouped = chrome.tabGroups.TAB_GROUP_ID_NONE;
+  const grouped = current.groupId !== ungrouped;
+  const positions = windowTabs.filter(tab => tab.pinned === current.pinned &&
+    (!grouped || tab.groupId === current.groupId)).sort((a, b) => a.index - b.index);
+  const currentPosition = positions.indexOf(current);
+  const edge = direction < 0 ? 0 : positions.length - 1;
+  let targetPosition = toEdge ? edge : currentPosition + direction;
+
+  const neighborGroup = positions[targetPosition]?.groupId;
+  if (!toEdge && !grouped && neighborGroup !== undefined && neighborGroup !== ungrouped) {
+    // Use the far edge of the neighboring group to keep the moving tab outside it.
+    while (positions[targetPosition + direction]?.groupId === neighborGroup) {
+      targetPosition += direction;
+    }
+  }
+
+  const target = positions[targetPosition];
+  if (!target || target === current) {
+    status('The current tab is already at that edge.');
+    return;
+  }
+  await chrome.tabs.move(sourceTabId, { index: target.index });
   await dismiss();
 }
 
