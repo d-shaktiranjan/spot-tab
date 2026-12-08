@@ -1,0 +1,73 @@
+export function supportsSplitView() {
+  return typeof chrome.tabs.createSplit === 'function' && typeof chrome.tabs.unsplit === 'function';
+}
+
+export function splitId(tab) {
+  return tab.splitViewId ?? -1;
+}
+
+export function canPairWith(current, other) {
+  return current.id !== other.id && current.windowId === other.windowId &&
+    current.pinned === other.pinned && current.groupId === other.groupId && splitId(other) === -1;
+}
+
+export async function manageSplit({ tabId, windowId }, { operation, otherTabId, expectedSplitId }) {
+  if (!supportsSplitView()) throw new Error('Split view is unavailable in this browser.');
+
+  const tabs = await chrome.tabs.query({ windowId });
+  const current = tabs.find(tab => tab.id === tabId);
+  if (!current || splitId(current) !== expectedSplitId) throw new Error('The current tab changed split views.');
+
+  if (operation === 'split' && expectedSplitId === -1) {
+    if (otherTabId === undefined) {
+      await chrome.tabs.create({ windowId, splitWithTabId: tabId });
+      return;
+    }
+    const other = tabs.find(tab => tab.id === otherTabId);
+    if (!other || !canPairWith(current, other)) throw new Error('That tab can no longer be paired.');
+    await pairTabs(current, other, true);
+    return;
+  }
+
+  const partner = tabs.find(tab => tab.id !== tabId && splitId(tab) === expectedSplitId);
+  if (expectedSplitId === -1 || !partner) throw new Error('The current tab is not split.');
+
+  if (operation === 'unsplit') {
+    await chrome.tabs.unsplit(expectedSplitId);
+    return;
+  }
+
+  const partnerIsRight = partner.index > current.index;
+  if (operation === 'swap') {
+    await pairTabs(current, partner, !partnerIsRight, partner);
+  } else if (operation === 'replace') {
+    const other = tabs.find(tab => tab.id === otherTabId);
+    if (!other || !canPairWith(current, other)) throw new Error('That tab can no longer be paired.');
+    await pairTabs(current, other, partnerIsRight, partner);
+  } else {
+    throw new Error('This split view action is unavailable.');
+  }
+}
+
+async function pairTabs(current, other, toRight, previousPartner) {
+  const index = current.index - Number(other.index < current.index) + Number(toRight);
+  let moved = false;
+  if (previousPartner) await chrome.tabs.unsplit(splitId(current));
+
+  try {
+    if (other.index !== index) {
+      await chrome.tabs.move(other.id, { index });
+      moved = true;
+    }
+    await chrome.tabs.createSplit(toRight ? [current.id, other.id] : [other.id, current.id]);
+  } catch (error) {
+    // Restore the original position and split where possible if pairing fails.
+    if (moved) await chrome.tabs.move(other.id, { index: other.index }).catch(() => {});
+    if (previousPartner) {
+      const originalOrder = previousPartner.index < current.index
+        ? [previousPartner.id, current.id] : [current.id, previousPartner.id];
+      await chrome.tabs.createSplit(originalOrder).catch(() => {});
+    }
+    throw error;
+  }
+}

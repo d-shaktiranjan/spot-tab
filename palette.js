@@ -1,4 +1,5 @@
 import { defaultKeywords, findTabs, getTabHost, newTabAction } from './search.js';
+import { canPairWith, splitId, supportsSplitView } from './split-view.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
 if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
@@ -155,6 +156,7 @@ function currentTabCommands() {
     command('Duplicate', 'Open a copy in a new tab', () => dismissAfter(chrome.tabs.duplicate(sourceTabId))),
     command(muted ? 'Unmute' : 'Mute', 'Current tab',
       () => dismissAfter(chrome.tabs.update(sourceTabId, { muted: !muted }))),
+    ...splitCommands(current),
     command('Add tab to group', current?.pinned ? 'Current tab is pinned' : 'Current tab',
       chooseGroupForCurrentTab, { disabled: !current || current.pinned }),
     command('Rename group', grouped ? 'Current tab’s group' : noGroup,
@@ -170,6 +172,38 @@ function currentTabCommands() {
     command('Remove tab from group', grouped ? 'Current tab' : noGroup,
       ungroupCurrentTab, { disabled: !grouped })
   ];
+}
+
+function splitCommands(current) {
+  if (!current || !supportsSplitView()) return [];
+  const expectedSplitId = splitId(current);
+  if (expectedSplitId === -1) {
+    return [command('Split', 'Pair the current tab', () => chooseSplitTab(current, 'split'))];
+  }
+  return [
+    command('Replace', 'Choose a different split tab', () => chooseSplitTab(current, 'replace')),
+    command('Swap', 'Reverse the split panes', () => runSplitAction('swap', expectedSplitId)),
+    command('Unsplit', 'Keep both tabs open', () => runSplitAction('unsplit', expectedSplitId))
+  ];
+}
+
+function chooseSplitTab(current, operation) {
+  const expectedSplitId = splitId(current);
+  enterStep(operation === 'split' ? 'Split' : 'Replace split tab', 'Find a tab…', query => {
+    const rows = tabRows(query, tab => command(label(tab), getTabHost(tab),
+      () => runSplitAction(operation, expectedSplitId, tab.id), { tab }))
+      .filter(row => canPairWith(current, row.tab));
+    if (operation === 'split') {
+      rows.push(...filterRows([
+        command('New tab', 'Open beside the current tab', () => runSplitAction(operation, expectedSplitId), { icon: '+' })
+      ], query));
+    }
+    return rows;
+  }, { emptyText: 'No matching tabs in the same group and pinned section' });
+}
+
+function runSplitAction(operation, expectedSplitId, otherTabId) {
+  return completeBrowserAction({ type: 'palette-split-view', operation, expectedSplitId, otherTabId });
 }
 
 function currentRows(query) {
@@ -557,7 +591,7 @@ results.addEventListener('contextmenu', event => {
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
-  if (tabId !== sourceTabId || !['groupId', 'pinned', 'mutedInfo', 'url'].some(key => key in change)) return;
+  if (tabId !== sourceTabId || !['groupId', 'pinned', 'mutedInfo', 'url', 'splitViewId'].some(key => key in change)) return;
   tabs = tabs.map(item => item.id === tabId ? tab : item);
   if (!busy) render(selected);
 });
