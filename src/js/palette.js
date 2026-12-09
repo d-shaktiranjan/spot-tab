@@ -180,7 +180,7 @@ function currentTabCommands() {
   const noGroup = 'Current tab is not in a group';
   const muted = Boolean(current?.mutedInfo?.muted);
   const isWebsite = /^https?:\/\//i.test(current?.url ?? '');
-  const canPrint = isWebsite || current?.url?.startsWith('file://');
+  const canScript = isWebsite || current?.url?.startsWith('file://');
   return [
     ...splitCommands(current),
     command('Close current tab', 'Close the tab that opened Spot Tab', closeCurrentTab, {
@@ -204,10 +204,22 @@ function currentTabCommands() {
       icon: '⇥',
     }),
     command(
+      'Scroll to top',
+      canScript ? '' : 'Available on webpages',
+      () => completeBrowserAction({ type: 'palette-scroll', toBottom: false }),
+      { disabled: !canScript },
+    ),
+    command(
+      'Scroll to bottom',
+      canScript ? '' : 'Available on webpages',
+      () => completeBrowserAction({ type: 'palette-scroll', toBottom: true }),
+      { disabled: !canScript },
+    ),
+    command(
       'Print',
-      canPrint ? 'Current page' : 'Available on webpages',
+      canScript ? 'Current page' : 'Available on webpages',
       () => completeBrowserAction({ type: 'palette-print' }),
-      { disabled: !canPrint },
+      { disabled: !canScript },
     ),
     command('Zoom in', 'Current tab', () => changeZoom(1)),
     command('Zoom out', 'Current tab', () => changeZoom(-1)),

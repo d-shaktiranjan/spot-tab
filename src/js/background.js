@@ -8,6 +8,7 @@ const paletteActions = new Set([
   'palette-switch-tab',
   'palette-open-tab',
   'palette-print',
+  'palette-scroll',
   'palette-hard-reload',
   'palette-split-view',
 ]);
@@ -138,6 +139,16 @@ async function runPaletteAction(message, launch) {
       break;
     case 'palette-print':
       await printTab(launch.tabId);
+      break;
+    case 'palette-scroll':
+      await chrome.scripting.executeScript({
+        target: { tabId: launch.tabId },
+        args: [message.toBottom],
+        func: (toBottom) => {
+          const page = document.scrollingElement;
+          if (page) window.scrollTo({ top: toBottom ? page.scrollHeight : 0, behavior: 'instant' });
+        },
+      });
       break;
     case 'palette-hard-reload':
       await hardReload(launch.tabId);
