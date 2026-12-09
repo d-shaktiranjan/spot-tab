@@ -299,29 +299,6 @@ button:focus-visible,
   white-space: nowrap;
 }
 
-.settings {
-  max-width: 680px;
-  margin: 26px auto;
-}
-.settings-header {
-  margin: 0 20px 13px;
-}
-.settings h1 {
-  margin: 0;
-  font-size: 21px;
-  font-weight: 650;
-}
-.settings h2 {
-  margin: 0;
-  font-size: 14px;
-}
-.settings p {
-  margin: 4px 0 0;
-  color: var(--muted);
-}
-.settings-body {
-  padding: 0 20px 18px;
-}
 .setting-row,
 .form-actions {
   display: flex;
@@ -330,25 +307,28 @@ button:focus-visible,
   gap: 10px;
 }
 .setting-row {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: rgb(210 226 255 / 6%);
+  padding: 10px 0;
+}
+.setting-row:last-child {
+  padding-bottom: 0;
+}
+.setting-row:only-child {
+  padding-top: 0;
 }
 .setting-row + .setting-row {
-  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.setting-row label {
+  font-weight: 600;
+}
+.setting-row > button {
+  flex: none;
 }
 .setting-row input[type='checkbox'] {
   width: 16px;
   height: 16px;
   flex: none;
   accent-color: var(--accent);
-}
-.keyword-section {
-  margin-top: 16px;
-}
-.keyword-section code {
-  color: var(--accent);
 }
 #keyword-fields {
   display: grid;
@@ -365,26 +345,26 @@ button:focus-visible,
   padding: 7px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: rgb(210 226 255 / 6%);
+  background: rgb(255 255 255 / 6%);
   color: inherit;
 }
 .small-button {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: rgb(210 226 255 / 9%);
+  background: rgb(255 255 255 / 9%);
 }
 .small-button:hover {
-  background: rgb(210 226 255 / 16%);
+  background: rgb(255 255 255 / 16%);
 }
 .small-button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #171c27;
+  color: #1c1b1d;
   font-weight: 650;
 }
 .small-button.primary:hover {
-  background: #e5edff;
+  background: #f7f6f8;
 }
 .small-button.remove {
   padding: 0;
@@ -392,19 +372,20 @@ button:focus-visible,
   font-size: 17px;
 }
 .form-actions {
+  flex-wrap: wrap;
   margin-top: 9px;
 }
 #settings-status {
   color: var(--accent);
 }
 
-.about {
+.extension-page {
   width: min(680px, calc(100% - 32px));
   margin: clamp(24px, 7vw, 72px) auto;
   font-size: 14px;
   line-height: 1.6;
 }
-.about-header {
+.page-header {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -416,31 +397,34 @@ button:focus-visible,
     radial-gradient(ellipse at left top, rgb(255 182 128 / 15%), transparent 75%),
     rgb(255 255 255 / 4%);
 }
-.about h1,
-.about h2 {
+.extension-page h1,
+.extension-page h2 {
   margin: 0;
   line-height: 1.25;
 }
-.about h1 {
+.extension-page h1 {
   font-size: 26px;
 }
-.about h2 {
+.extension-page h2 {
   font-size: 16px;
 }
-.about p {
+.extension-page p {
   margin: 8px 0 0;
   color: var(--muted);
 }
-.about a {
+.extension-page .setting-row p {
+  margin-top: 4px;
+}
+.extension-page a {
   color: inherit;
   text-underline-offset: 3px;
 }
-.about-nav {
+.page-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.about-nav a {
+.page-nav a {
   padding: 3px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -448,12 +432,12 @@ button:focus-visible,
   font-size: 12px;
   text-decoration: none;
 }
-.about-nav a:hover,
-.about-nav a:focus-visible {
+.page-nav a:hover,
+.page-nav a:focus-visible {
   background: rgb(255 255 255 / 9%);
   color: var(--accent);
 }
-.about-section {
+.page-section {
   margin-top: 12px;
   padding: 16px 18px;
   border: 1px solid var(--line);
@@ -482,8 +466,8 @@ button:focus-visible,
 .about-filters div {
   grid-template-columns: 4.25rem minmax(0, 1fr);
 }
-.about kbd,
-.about code {
+.extension-page kbd,
+.extension-page code {
   padding: 1px 5px;
   border-radius: 5px;
   background: rgb(255 255 255 / 9%);
