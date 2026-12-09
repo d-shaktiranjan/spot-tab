@@ -13,7 +13,7 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 ## Use the palette
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
-- Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act stt` for **Scroll to top**.
+- Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act scroll top` for **Scroll to top**.
 - Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
 - Use `:gref` to pick an open tab group and see its group actions. Type `:gref work` to find a group by name. Select it to rename it, change its color, fold or unfold it, ungroup or close its tabs, or open a new tab in it.
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
