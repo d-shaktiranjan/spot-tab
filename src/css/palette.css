@@ -400,7 +400,13 @@ button:focus-visible,
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at left top, rgb(255 182 128 / 15%), transparent 75%),
+    rgb(255 255 255 / 4%);
 }
 .about h1,
 .about h2 {
@@ -421,6 +427,24 @@ button:focus-visible,
   color: inherit;
   text-underline-offset: 3px;
 }
+.about-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.about-nav a {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+.about-nav a:hover,
+.about-nav a:focus-visible {
+  background: rgb(255 255 255 / 9%);
+  color: var(--accent);
+}
 .about-section {
   margin-top: 12px;
   padding: 16px 18px;
@@ -428,27 +452,27 @@ button:focus-visible,
   border-radius: 16px;
   background: rgb(255 255 255 / 4%);
 }
-.about ul {
+.about-list {
   margin: 8px 0 0;
-  padding-left: 20px;
-  color: var(--muted);
 }
-.about li + li {
-  margin-top: 6px;
-}
-.shortcut-list {
-  margin: 8px 0;
-}
-.shortcut-list div {
+.about-list div {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 16px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: 2fr 3fr;
+  gap: 4px 16px;
+  padding: 8px 0;
 }
-.shortcut-list dd {
+.about-list div + div {
+  border-top: 1px solid var(--line);
+}
+.about-list dt {
+  font-weight: 600;
+}
+.about-list dd {
   margin: 0;
   color: var(--muted);
+}
+.about-filters div {
+  grid-template-columns: 4.25rem minmax(0, 1fr);
 }
 .about kbd,
 .about code {
@@ -458,6 +482,9 @@ button:focus-visible,
   color: var(--accent);
   white-space: nowrap;
 }
+.about-filters dt code {
+  border: 1px solid var(--line);
+}
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-overlay .palette {
@@ -466,6 +493,9 @@ button:focus-visible,
 }
 
 @media (max-width: 440px) {
+  .about-list:not(.about-filters) div {
+    grid-template-columns: 1fr;
+  }
   .search-box {
     padding-inline: 14px;
   }

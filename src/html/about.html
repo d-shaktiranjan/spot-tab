@@ -10,122 +10,281 @@
   <body>
     <main class="about">
       <header class="about-header">
-        <img src="../icons/spot-48.png" width="40" height="40" alt="" />
+        <img src="../icons/spot-48.png" width="48" height="48" alt="" />
         <div>
           <h1>About Spot Tab</h1>
-          <p>A keyboard-first launcher for finding and managing your browser tabs.</p>
+          <p>
+            Find open tabs, run browser actions, and launch sites from one keyboard-first palette.
+          </p>
         </div>
       </header>
 
-      <section class="about-section">
-        <h2>Keyboard shortcuts</h2>
-        <dl class="shortcut-list">
+      <nav class="about-nav" aria-label="On this page">
+        <a href="#getting-started">Getting started</a>
+        <a href="#filters">Filters</a>
+        <a href="#tabs">Tab actions</a>
+        <a href="#groups">Group actions</a>
+        <a href="#split-view">Split view</a>
+        <a href="#browser">Browser and settings</a>
+      </nav>
+
+      <section class="about-section" id="getting-started">
+        <h2>Getting started</h2>
+        <p>
+          Open Spot Tab from the toolbar or use the shortcut below. Search by tab title, site, URL,
+          or action name. You can also type initials or skip letters in order. For example,
+          <code>stt</code> finds <strong>Scroll to top</strong>.
+        </p>
+        <p>
+          Tabs appear in browser order, starting with the window where you opened Spot Tab. The
+          <strong>Current</strong> badge marks the tab that opened the palette. Tab actions target
+          that tab by default. Use <a href="#filters"><code>:ref</code></a> to choose another tab.
+        </p>
+        <dl class="about-list">
           <div>
             <dt>Open Spot Tab</dt>
             <dd><kbd>⌘ Shift P</kbd> on Mac or <kbd>Ctrl Shift P</kbd> on Windows and Linux</dd>
           </div>
           <div>
             <dt>Move through results</dt>
-            <dd><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl P</kbd> <kbd>Ctrl N</kbd></dd>
+            <dd><kbd>↑</kbd> and <kbd>↓</kbd>, or <kbd>Ctrl P</kbd> and <kbd>Ctrl N</kbd></dd>
           </div>
           <div>
-            <dt>Run the selected result</dt>
-            <dd><kbd>Enter</kbd></dd>
+            <dt>Run a result</dt>
+            <dd>Press <kbd>Enter</kbd> or click the result.</dd>
           </div>
           <div>
-            <dt>Show actions for the current tab or a new-tab result</dt>
-            <dd><kbd>Shift Enter</kbd> or right-click</dd>
+            <dt>Open a result’s action menu</dt>
+            <dd>Press <kbd>Shift Enter</kbd> on a tab or launch result, or right-click it.</dd>
           </div>
           <div>
-            <dt>Go back or dismiss the launcher</dt>
-            <dd><kbd>Esc</kbd></dd>
+            <dt>Go back or close the palette</dt>
+            <dd>
+              Press <kbd>Esc</kbd> to go back a step or close the main search. In a submenu,
+              <kbd>Backspace</kbd> also goes back when the search field is empty.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="about-section" id="filters">
+        <h2>Search filters</h2>
+        <p>
+          Type <code>:</code> to see the filters. Select one for a dedicated search, or type the
+          prefix followed by a space and your search term.
+        </p>
+        <dl class="about-list about-filters">
+          <div>
+            <dt><code>:tab</code></dt>
+            <dd>
+              Lists open tabs only. Try <code>:tab docs</code> and select a matching tab to switch
+              to it.
+            </dd>
+          </div>
+          <div>
+            <dt><code>:act</code></dt>
+            <dd>
+              Lists palette actions only. Try <code>:act stb</code> to find
+              <strong>Scroll to bottom</strong>.
+            </dd>
+          </div>
+          <div>
+            <dt><code>:ref</code></dt>
+            <dd>
+              Picks a tab to act on without switching to it first. Try <code>:ref docs</code>,
+              select the tab, then choose <strong>Close tab</strong> or another tab action.
+            </dd>
+          </div>
+          <div>
+            <dt><code>:gref</code></dt>
+            <dd>
+              Picks an open tab group and shows only actions for that group. Try
+              <code>:gref work</code>, select the group, then choose <strong>Rename group</strong>
+              or another group action.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="about-section" id="tabs">
+        <h2>Tab and page actions</h2>
+        <dl class="about-list">
+          <div>
+            <dt>Switch to tab</dt>
+            <dd>Focuses the tab and its browser window. You can also select the tab directly.</dd>
+          </div>
+          <div>
+            <dt>Close current tab / Close tab</dt>
+            <dd>Closes the current tab or the tab you selected with <code>:ref</code>.</dd>
+          </div>
+          <div>
+            <dt>Close other tabs / Close tabs to the right</dt>
+            <dd>
+              Closes unpinned tabs in the target tab’s window. The second action closes only tabs to
+              its right. Both keep the target tab and pinned tabs open.
+            </dd>
+          </div>
+          <div>
+            <dt>Move tab left / Move tab right</dt>
+            <dd>Moves the target tab one position in either direction.</dd>
+          </div>
+          <div>
+            <dt>Move tab to leftmost position / Move tab to rightmost position</dt>
+            <dd>
+              Moves the target tab to either end of its allowed range. Pinned tabs move within the
+              pinned section, and grouped tabs move within their group.
+            </dd>
+          </div>
+          <div>
+            <dt>Duplicate / Mute / Unmute</dt>
+            <dd>Opens a copy of the target tab, or turns its audio off or back on.</dd>
+          </div>
+          <div>
+            <dt>Scroll to top / Scroll to bottom</dt>
+            <dd>Jumps to the top or bottom of the page.</dd>
+          </div>
+          <div>
+            <dt>Zoom in / Zoom out / Reset zoom</dt>
+            <dd>Adjusts the tab’s page zoom or restores its default zoom.</dd>
+          </div>
+          <div>
+            <dt>Print</dt>
+            <dd>Opens the browser’s print dialog for the page.</dd>
+          </div>
+          <div>
+            <dt>Hard reload</dt>
+            <dd>
+              Clears the website’s browser cache and reloads the target tab. Cookies and site
+              storage stay intact.
+            </dd>
           </div>
         </dl>
         <p>
-          With an empty search field, <kbd>Backspace</kbd> also goes back one step. You can open the
-          launcher from the toolbar or change its shortcut in
-          <a href="settings.html">Spot Tab settings</a>.
+          Print, scroll, and hard reload are unavailable on protected browser pages such as New Tab.
+          Printing or scrolling on a tab selected with <code>:ref</code> may ask for site access.
         </p>
       </section>
 
-      <section class="about-section">
-        <h2>Find, open, and manage tabs</h2>
-        <ul>
-          <li>
-            Search by page title or address. Type <code>new</code> for a blank tab, enter a URL to
-            open a site, or use a launch keyword such as <code>yt ambient music</code>. Edit
-            keywords in <a href="settings.html">Spot Tab settings</a>.
-          </li>
-          <li>
-            <strong>Close current tab</strong> closes the tab marked <strong>Current</strong>, the
-            one that opened Spot Tab. <strong>Close other tabs</strong> and
-            <strong>Close tabs to the right</strong> use that tab as their starting point. They only
-            close tabs in that window and keep pinned tabs.
-          </li>
-          <li>
-            Search <code>move tab</code> to move the current tab left, right, or to either end.
-            Pinned tabs move within the pinned section, and grouped tabs move within their group.
-          </li>
-          <li>
-            Search <code>split</code> to pair the current tab with another tab on supported
-            browsers. <strong>Replace</strong> puts the selected tab in the current pane and keeps
-            the displaced tab open. <strong>Swap</strong> reverses the panes, and
-            <strong>Unsplit</strong> separates them.
-          </li>
-          <li>
-            <strong>Close left</strong> and <strong>Close right</strong> close one pane and keep the
-            other tab open. In stacked view, they target the top and bottom panes respectively. Use
-            the browser’s split-view menu to change the layout.
-          </li>
-          <li>
-            Search <strong>History</strong>, <strong>Downloads</strong>, or
-            <strong>New window</strong> to open those browser views. Use <strong>Print</strong>,
-            <strong>Zoom in</strong>, <strong>Zoom out</strong>, <strong>Reset zoom</strong>,
-            <strong>Duplicate</strong>, or <strong>Mute</strong> / <strong>Unmute</strong> for the
-            current tab.
-          </li>
-          <li>
-            <strong>Hard reload</strong> clears the current website’s browser cache and reloads the
-            tab. Cookies and site storage stay intact.
-          </li>
-          <li>
-            <strong>Add tab to group</strong> opens the group picker for the current tab.
-            <strong>Remove tab from group</strong> is available when that tab belongs to a group.
-            Use <strong>Open new tab in group</strong> to create a tab in an existing group.
-          </li>
-          <li>
-            Choose <strong>New group</strong> in the group picker and enter a name. To edit the
-            current tab’s group, search for <strong>Rename group</strong> or
-            <strong>Change group color</strong>. The color picker shows the group’s current browser
-            color first.
-          </li>
-          <li>
-            <strong>Fold group</strong> collapses the current tab’s group.
-            <strong>Ungroup tabs</strong> removes the group and keeps its tabs open.
-            <strong>Delete group</strong> closes every tab in the open group. Use the browser’s tab
-            group menu to manage saved or synced copies.
-          </li>
-        </ul>
+      <section class="about-section" id="groups">
+        <h2>Group actions</h2>
+        <p>
+          Use <code>:gref</code> to pick an open group. From the regular action list, group commands
+          target the group containing the current tab. From <code>:ref</code>, they target the group
+          containing the selected tab.
+        </p>
+        <dl class="about-list">
+          <div>
+            <dt>Add tab to group / Remove tab from group</dt>
+            <dd>
+              Adds an unpinned tab to a group in its window or removes a tab from its group. To
+              create one, choose <strong>New group</strong>, enter a name, and select
+              <strong>Create group</strong>.
+            </dd>
+          </div>
+          <div>
+            <dt>Open new tab in group</dt>
+            <dd>Opens a blank tab in the chosen group.</dd>
+          </div>
+          <div>
+            <dt>Rename group / Change group color</dt>
+            <dd>
+              Edit the name and choose <strong>Save group name</strong>, or pick a new color. Saving
+              an empty name clears the group’s name.
+            </dd>
+          </div>
+          <div>
+            <dt>Fold group / Unfold group</dt>
+            <dd>
+              Hides the group’s tabs or shows them again. Find <strong>Unfold group</strong> by
+              selecting a folded group with <code>:gref</code>.
+            </dd>
+          </div>
+          <div>
+            <dt>Ungroup tabs</dt>
+            <dd>Removes the group and keeps its tabs open.</dd>
+          </div>
+          <div>
+            <dt>Delete group</dt>
+            <dd>
+              Closes every tab in the open group. Use the browser’s tab group menu to manage saved
+              or synced copies.
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      <section class="about-section">
-        <h2>Why does Spot Tab open in the toolbar on New Tab?</h2>
+      <section class="about-section" id="split-view">
+        <h2>Split view</h2>
         <p>
-          Spot Tab opens near the center on regular webpages. Chrome and Brave protect built-in
-          pages such as New Tab from extension overlays. On those pages, Spot Tab uses the browser’s
-          popup, which is anchored to the toolbar. The built-in New Tab page and its address stay
-          intact. If the shortcut doesn’t open the popup there, click the Spot Tab icon in the
-          toolbar.
+          These actions appear when your browser supports native split view. An existing tab must be
+          in the same window, group, and pinned section as the target tab to be paired.
+        </p>
+        <dl class="about-list">
+          <div>
+            <dt>Split</dt>
+            <dd>
+              Pairs the target tab with an eligible tab or with a blank <strong>New tab</strong>.
+            </dd>
+          </div>
+          <div>
+            <dt>Replace</dt>
+            <dd>Changes the tab in the target pane and keeps the displaced tab open.</dd>
+          </div>
+          <div>
+            <dt>Swap / Unsplit</dt>
+            <dd>Reverses the two panes or separates them into two open tabs.</dd>
+          </div>
+          <div>
+            <dt>Close left / Close right</dt>
+            <dd>
+              Closes the corresponding pane and keeps the other tab open. In a stacked split, these
+              actions close the top or bottom pane respectively.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="about-section" id="browser">
+        <h2>Browser actions and settings</h2>
+        <dl class="about-list">
+          <div>
+            <dt>Open a new tab / Open website / Search the web</dt>
+            <dd>
+              Type <code>new</code> for a blank tab, enter a URL to open it, or select
+              <strong>Search the web</strong> to use your browser’s default search engine.
+            </dd>
+          </div>
+          <div>
+            <dt>Launch keywords</dt>
+            <dd>
+              Try <code>g browser tabs</code>, <code>yt ambient music</code>,
+              <code>gh spot-tab</code>, or <code>wiki tabbed browsing</code>. In
+              <a href="settings.html">Spot Tab settings</a>, add a keyword with a fixed URL or use
+              <code>{query}</code> in a URL template, then choose <strong>Save keywords</strong>. A
+              keyword followed by a query shows a <strong>Search for</strong> result. On a launch
+              result, press <kbd>Shift Enter</kbd> and choose <strong>Open new tab</strong> or
+              <strong>Open in a group</strong>.
+            </dd>
+          </div>
+          <div>
+            <dt>History / Downloads / New window</dt>
+            <dd>Opens browser history, downloads, or a new browser window.</dd>
+          </div>
+          <div>
+            <dt>Spot Tab settings / About Spot Tab</dt>
+            <dd>Opens your preferences or returns to this guide.</dd>
+          </div>
+        </dl>
+        <p>
+          In <a href="settings.html">Spot Tab settings</a>, use <strong>Edit shortcut</strong> to
+          open the browser’s extension shortcut settings. You can also hide the total tab count or
+          enable <strong>Always open in the top-right</strong> to use the toolbar popup on every
+          page.
         </p>
         <p>
-          Enable <strong>Always open in the top-right</strong> in
-          <a href="settings.html">Spot Tab settings</a> to use the toolbar popup on every page. This
-          setting is off by default.
-        </p>
-        <p>
-          <a href="https://developer.chrome.com/docs/extensions/develop/concepts/activeTab"
-            >Chrome’s guide to extension permissions</a
-          >
+          Spot Tab normally opens a centered overlay on webpages. On protected pages such as New
+          Tab, it uses the toolbar popup. If the keyboard shortcut fails to open it there, click the
+          Spot Tab icon in the toolbar.
         </p>
       </section>
     </main>
