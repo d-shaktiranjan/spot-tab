@@ -187,131 +187,148 @@ function destinationChoices(action) {
   );
 }
 
-function currentTabCommands() {
-  const current = tabs.find((tab) => tab.id === sourceTabId);
-  const grouped = current && current.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
-  const noGroup = 'Current tab is not in a group';
-  const muted = Boolean(current?.mutedInfo?.muted);
-  const isWebsite = /^https?:\/\//i.test(current?.url ?? '');
-  const canScript = isWebsite || current?.url?.startsWith('file://');
+function tabCommands(tabId) {
+  const tab = tabs.find((tab) => tab.id === tabId);
+  if (!tab) return [];
+
+  const referred = tabId !== sourceTabId;
+  const tabName = referred ? 'Referred tab' : 'Current tab';
+  const grouped = tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
+  const noGroup = `${tabName} is not in a group`;
+  const muted = Boolean(tab.mutedInfo?.muted);
+  const isWebsite = /^https?:\/\//i.test(tab.url ?? '');
+  const canScript = isWebsite || tab.url?.startsWith('file://');
   return [
-    ...splitCommands(current),
-    command('Close current tab', 'Close the tab that opened Spot Tab', closeCurrentTab, {
-      destructive: true,
-    }),
+    ...splitCommands(tab),
     command(
-      'Close other tabs',
-      'Keep the current tab and pinned tabs',
-      () => closeFromCurrentTab(false),
+      referred ? 'Close tab' : 'Close current tab',
+      referred ? label(tab) : 'Close the tab that opened Spot Tab',
+      () => dismissAfter(chrome.tabs.remove(tabId)),
       { destructive: true },
     ),
-    command('Close tabs to the right', 'From the current tab', () => closeFromCurrentTab(true), {
-      destructive: true,
-    }),
-    command('Move tab left', 'Current tab', () => moveCurrentTab(-1), { icon: '←' }),
-    command('Move tab right', 'Current tab', () => moveCurrentTab(1), { icon: '→' }),
-    command('Move tab to leftmost position', 'Current tab', () => moveCurrentTab(-1, true), {
+    command(
+      'Close other tabs',
+      `Keep the ${tabName.toLowerCase()} and pinned tabs`,
+      () => dismissAfter(closeTabsFrom(tabId, tab.windowId, false)),
+      { destructive: true },
+    ),
+    command(
+      'Close tabs to the right',
+      `From the ${tabName.toLowerCase()}`,
+      () => dismissAfter(closeTabsFrom(tabId, tab.windowId, true)),
+      { destructive: true },
+    ),
+    command('Move tab left', tabName, () => moveSelectedTab(tab, -1), { icon: '←' }),
+    command('Move tab right', tabName, () => moveSelectedTab(tab, 1), { icon: '→' }),
+    command('Move tab to leftmost position', tabName, () => moveSelectedTab(tab, -1, true), {
       icon: '⇤',
     }),
-    command('Move tab to rightmost position', 'Current tab', () => moveCurrentTab(1, true), {
+    command('Move tab to rightmost position', tabName, () => moveSelectedTab(tab, 1, true), {
       icon: '⇥',
     }),
     command(
       'Scroll to top',
       canScript ? '' : 'Available on webpages',
-      () => completeBrowserAction({ type: 'palette-scroll', toBottom: false }),
+      () => runPageAction(tab, { type: 'palette-scroll', toBottom: false }),
       { disabled: !canScript },
     ),
     command(
       'Scroll to bottom',
       canScript ? '' : 'Available on webpages',
-      () => completeBrowserAction({ type: 'palette-scroll', toBottom: true }),
+      () => runPageAction(tab, { type: 'palette-scroll', toBottom: true }),
       { disabled: !canScript },
     ),
     command(
       'Print',
-      canScript ? 'Current page' : 'Available on webpages',
-      () => completeBrowserAction({ type: 'palette-print' }),
+      canScript ? tabName : 'Available on webpages',
+      () => runPageAction(tab, { type: 'palette-print' }),
       { disabled: !canScript },
     ),
-    command('Zoom in', 'Current tab', () => changeZoom(1)),
-    command('Zoom out', 'Current tab', () => changeZoom(-1)),
-    command('Reset zoom', 'Current tab', () => changeZoom(0)),
+    command('Zoom in', tabName, () => changeZoom(tabId, 1)),
+    command('Zoom out', tabName, () => changeZoom(tabId, -1)),
+    command('Reset zoom', tabName, () => changeZoom(tabId, 0)),
     command(
       'Hard reload',
       isWebsite ? 'Clear site cache and reload' : 'Available on websites',
-      () => completeBrowserAction({ type: 'palette-hard-reload' }),
+      () => completeBrowserAction({ type: 'palette-hard-reload', targetTabId: tabId }),
       { disabled: !isWebsite },
     ),
     command('Duplicate', 'Open a copy in a new tab', () =>
-      dismissAfter(chrome.tabs.duplicate(sourceTabId)),
+      dismissAfter(chrome.tabs.duplicate(tabId)),
     ),
-    command(muted ? 'Unmute' : 'Mute', 'Current tab', () =>
-      dismissAfter(chrome.tabs.update(sourceTabId, { muted: !muted })),
+    command(muted ? 'Unmute' : 'Mute', tabName, () =>
+      dismissAfter(chrome.tabs.update(tabId, { muted: !muted })),
     ),
     command(
       'Add tab to group',
-      current?.pinned ? 'Current tab is pinned' : 'Current tab',
-      chooseGroupForCurrentTab,
-      { disabled: !current || current.pinned },
+      tab.pinned ? `${tabName} is pinned` : tabName,
+      () => chooseGroupForTab(tab),
+      { disabled: tab.pinned },
     ),
-    command('Rename group', grouped ? 'Current tab’s group' : noGroup, renameCurrentGroup, {
+    command('Rename group', grouped ? `${tabName}’s group` : noGroup, () => renameTabGroup(tabId), {
       disabled: !grouped,
     }),
     command(
       'Change group color',
-      grouped ? 'Current tab’s group' : noGroup,
-      chooseCurrentGroupColor,
+      grouped ? `${tabName}’s group` : noGroup,
+      () => chooseTabGroupColor(tabId),
       { disabled: !grouped },
     ),
     command(
       'Fold group',
-      grouped ? 'Collapse the current tab’s group' : noGroup,
-      foldCurrentGroup,
+      grouped ? `Collapse the ${tabName.toLowerCase()}’s group` : noGroup,
+      () => foldTabGroup(tabId),
       { disabled: !grouped },
     ),
     command(
       'Ungroup tabs',
       grouped ? 'Keep every tab in the group open' : noGroup,
-      ungroupCurrentGroup,
+      () => ungroupTabGroup(tabId),
       { disabled: !grouped },
     ),
     command(
       'Delete group',
       grouped ? 'Close every tab in the group' : noGroup,
-      deleteCurrentGroup,
+      () => deleteTabGroup(tabId),
       { disabled: !grouped, destructive: true },
     ),
-    command('Remove tab from group', grouped ? 'Current tab' : noGroup, ungroupCurrentTab, {
+    command('Remove tab from group', grouped ? tabName : noGroup, () => ungroupTab(tabId), {
       disabled: !grouped,
     }),
   ];
 }
 
 function splitCommands(current) {
-  if (!current || !supportsSplitView()) return [];
+  if (!supportsSplitView()) return [];
   const expectedSplitId = splitId(current);
+  const tabName = current.id === sourceTabId ? 'current tab' : 'referred tab';
   if (expectedSplitId === -1) {
-    return [command('Split', 'Pair the current tab', () => chooseSplitTab(current, 'split'))];
+    return [command('Split', `Pair the ${tabName}`, () => chooseSplitTab(current, 'split'))];
   }
   const [left, right] = splitPanes(current, tabs);
   const commands = [
-    command('Replace', 'Replace the current split tab', () => chooseSplitTab(current, 'replace')),
-    command('Swap', 'Reverse the split panes', () => runSplitAction('swap', expectedSplitId)),
-    command('Unsplit', 'Keep both tabs open', () => runSplitAction('unsplit', expectedSplitId)),
+    command('Replace', `Replace the ${tabName} in the split`, () =>
+      chooseSplitTab(current, 'replace'),
+    ),
+    command('Swap', 'Reverse the split panes', () =>
+      runSplitAction(current.id, 'swap', expectedSplitId),
+    ),
+    command('Unsplit', 'Keep both tabs open', () =>
+      runSplitAction(current.id, 'unsplit', expectedSplitId),
+    ),
   ];
   if (left && right) {
     commands.push(
       command(
         'Close left',
         `Split · ${label(left)}`,
-        () => runSplitAction('close-left', expectedSplitId, left.id),
+        () => runSplitAction(current.id, 'close-left', expectedSplitId, left.id),
         { destructive: true },
       ),
       command(
         'Close right',
         `Split · ${label(right)}`,
-        () => runSplitAction('close-right', expectedSplitId, right.id),
+        () => runSplitAction(current.id, 'close-right', expectedSplitId, right.id),
         { destructive: true },
       ),
     );
@@ -321,15 +338,16 @@ function splitCommands(current) {
 
 function chooseSplitTab(current, operation) {
   const expectedSplitId = splitId(current);
+  const tabName = current.id === sourceTabId ? 'current tab' : 'referred tab';
   enterStep(
-    operation === 'split' ? 'Split' : 'Replace current tab',
+    operation === 'split' ? 'Split' : `Replace ${tabName}`,
     'Find a tab…',
     (query) => {
       const rows = tabRows(query, (tab) =>
         command(
           label(tab),
           getTabHost(tab),
-          () => runSplitAction(operation, expectedSplitId, tab.id),
+          () => runSplitAction(current.id, operation, expectedSplitId, tab.id),
           { tab },
         ),
       ).filter((row) => canPairWith(current, row.tab));
@@ -339,8 +357,8 @@ function chooseSplitTab(current, operation) {
             [
               command(
                 'New tab',
-                'Open beside the current tab',
-                () => runSplitAction(operation, expectedSplitId),
+                `Open beside the ${tabName}`,
+                () => runSplitAction(current.id, operation, expectedSplitId),
                 { icon: '+' },
               ),
             ],
@@ -354,9 +372,10 @@ function chooseSplitTab(current, operation) {
   );
 }
 
-function runSplitAction(operation, expectedSplitId, otherTabId) {
+function runSplitAction(targetTabId, operation, expectedSplitId, otherTabId) {
   return completeBrowserAction({
     type: 'palette-split-view',
+    targetTabId,
     operation,
     expectedSplitId,
     otherTabId,
@@ -373,7 +392,7 @@ function newTabRow(query) {
 
 function paletteCommands() {
   return [
-    ...currentTabCommands(),
+    ...tabCommands(sourceTabId),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
       openDestination({ url: 'chrome://downloads/' }),
@@ -399,24 +418,38 @@ function filterSuggestions(query) {
   return searchFilters
     .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
     .map(({ scope, prefix, description }) => {
-      const tabsOnly = scope === 'tab';
+      const actionsOnly = scope === 'act';
       return command(
         prefix,
         description,
         () =>
           enterStep(
             prefix,
-            tabsOnly ? 'Find a tab…' : 'Find an action…',
+            actionsOnly ? 'Find an action…' : 'Find a tab…',
             (query) => currentRows({ scope, query }),
-            { emptyText: tabsOnly ? 'No matching tabs' : 'No matching actions' },
+            { emptyText: actionsOnly ? 'No matching actions' : 'No matching tabs' },
           ),
         { filterSuggestion: true },
       );
     });
 }
 
+function referToTab(tab) {
+  enterStep(
+    `:ref · ${label(tab)}`,
+    'Find an action…',
+    (query) => filterRows(tabCommands(tab.id), query),
+    { emptyText: 'No actions for this tab' },
+  );
+}
+
 function currentRows({ scope, query }) {
   if (scope === 'act') return filterRows([newTabRow(''), ...paletteCommands()], query);
+  if (scope === 'ref') {
+    return tabRows(query, (tab) =>
+      command(label(tab), getTabHost(tab), () => referToTab(tab), { tab }),
+    );
+  }
 
   const suggestions = scope ? [] : filterSuggestions(query);
   if (suggestions.length && query.startsWith(':')) return suggestions;
@@ -454,7 +487,7 @@ function tabActions(entry) {
     filterRows(
       [
         command('Switch to tab', '', () => focusTab(tab.id)),
-        ...(tab.id === sourceTabId ? currentTabCommands() : []),
+        ...(tab.id === sourceTabId ? tabCommands(tab.id) : []),
         command('Open new tab in group', '', () => destinationChoices({})),
       ],
       query,
@@ -472,16 +505,26 @@ async function completeBrowserAction(message) {
   await dismiss();
 }
 
+async function runPageAction(tab, message) {
+  if (tab.id !== sourceTabId) {
+    const { protocol, hostname } = new URL(tab.url);
+    const origin = `${protocol}//${hostname}/*`;
+    const granted = await chrome.permissions.request({ origins: [origin] });
+    if (!granted) throw new Error('Allow site access to run this action on the referred tab.');
+  }
+  await completeBrowserAction({ ...message, targetTabId: tab.id });
+}
+
 async function dismissAfter(operation) {
   await operation;
   await dismiss();
 }
 
-async function changeZoom(direction) {
-  if (await changeTabZoom(sourceTabId, direction)) {
+async function changeZoom(tabId, direction) {
+  if (await changeTabZoom(tabId, direction)) {
     await dismiss();
   } else {
-    status('The current tab is already at the zoom limit.');
+    status('This tab is already at the zoom limit.');
   }
 }
 
@@ -489,56 +532,56 @@ function focusTab(tabId) {
   return completeBrowserAction({ type: 'palette-switch-tab', tabId });
 }
 
-async function closeCurrentTab() {
-  await chrome.tabs.remove(sourceTabId);
-  await dismiss();
-}
-
-function closeFromCurrentTab(rightOnly) {
-  return dismissAfter(closeTabsFrom(sourceTabId, sourceWindowId, rightOnly));
-}
-
-async function moveCurrentTab(direction, toEdge = false) {
-  if (await moveTab(sourceTabId, sourceWindowId, direction, toEdge)) {
+async function moveSelectedTab(tab, direction, toEdge = false) {
+  if (await moveTab(tab.id, tab.windowId, direction, toEdge)) {
     await dismiss();
   } else {
-    status('The current tab is already at that edge.');
+    status('This tab is already at that edge.');
   }
 }
 
-function chooseGroupForCurrentTab() {
+function chooseGroupForTab({ id: tabId, windowId }) {
+  const tabName = tabId === sourceTabId ? 'current tab' : 'referred tab';
   enterStep(
-    'Add current tab to group',
+    `Add ${tabName} to group`,
     'Find a group…',
     (query) => {
-      const current = tabs.find((tab) => tab.id === sourceTabId);
-      if (!current || current.pinned) return [];
+      const tab = tabs.find((tab) => tab.id === tabId);
+      if (!tab || tab.pinned) return [];
       const rows = groups
-        .filter((group) => group.windowId === sourceWindowId && group.id !== current.groupId)
+        .filter((group) => group.windowId === windowId && group.id !== tab.groupId)
         .map((group) =>
-          command(groupTitle(group), 'This window', () => groupCurrentTab(group.id), { icon: '▤' }),
+          command(groupTitle(group), 'Tab’s window', () => groupTab(tabId, windowId, group.id), {
+            icon: '▤',
+          }),
         );
       rows.push(
-        command('New group', 'Name a group for the current tab', nameNewGroup, { icon: '+' }),
+        command(
+          'New group',
+          `Name a group for the ${tabName}`,
+          () => nameNewGroup(tabId, windowId),
+          {
+            icon: '+',
+          },
+        ),
       );
       return filterRows(rows, query);
     },
-    { emptyText: 'No matching groups for the current tab' },
+    { emptyText: `No matching groups for the ${tabName}` },
   );
 }
 
-async function groupCurrentTab(groupId) {
-  const current = await chrome.tabs.get(sourceTabId);
-  if (current.pinned || current.windowId !== sourceWindowId)
-    throw new Error('The current tab moved or is pinned.');
-  if ((await chrome.tabGroups.get(groupId)).windowId !== sourceWindowId) {
+async function groupTab(tabId, windowId, groupId) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.pinned || tab.windowId !== windowId) throw new Error('The tab moved or is pinned.');
+  if ((await chrome.tabGroups.get(groupId)).windowId !== windowId) {
     throw new Error('The selected group moved to another window.');
   }
-  await chrome.tabs.group({ tabIds: sourceTabId, groupId });
+  await chrome.tabs.group({ tabIds: tabId, groupId });
   await dismiss();
 }
 
-function nameNewGroup() {
+function nameNewGroup(tabId, windowId) {
   let newGroupId;
   enterStep('New group', 'Enter a group name…', (query) => {
     const title = query.trim();
@@ -547,14 +590,14 @@ function nameNewGroup() {
         'Create group',
         title || 'Enter a group name',
         async () => {
-          const current = await chrome.tabs.get(sourceTabId);
-          if (current.pinned || current.windowId !== sourceWindowId)
-            throw new Error('The current tab moved or is pinned.');
+          const tab = await chrome.tabs.get(tabId);
+          if (tab.pinned || tab.windowId !== windowId)
+            throw new Error('The tab moved or is pinned.');
           // If saving the name fails, retry it on the group this step already created.
-          if (newGroupId === undefined || current.groupId !== newGroupId) {
+          if (newGroupId === undefined || tab.groupId !== newGroupId) {
             newGroupId = await chrome.tabs.group({
-              tabIds: sourceTabId,
-              createProperties: { windowId: sourceWindowId },
+              tabIds: tabId,
+              createProperties: { windowId },
             });
           }
           await chrome.tabGroups.update(newGroupId, { title });
@@ -566,22 +609,22 @@ function nameNewGroup() {
   });
 }
 
-async function getCurrentGroup() {
-  const current = await chrome.tabs.get(sourceTabId);
-  if (current.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE)
-    throw new Error('The current tab is not in a group.');
-  return chrome.tabGroups.get(current.groupId);
+async function getTabGroup(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE)
+    throw new Error('The tab is not in a group.');
+  return chrome.tabGroups.get(tab.groupId);
 }
 
-async function updateCurrentGroup(groupId, changes) {
-  const current = await chrome.tabs.get(sourceTabId);
-  if (current.groupId !== groupId) throw new Error('The current tab changed groups.');
+async function updateTabGroup(tabId, groupId, changes) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.groupId !== groupId) throw new Error('The tab changed groups.');
   await chrome.tabGroups.update(groupId, changes);
   await dismiss();
 }
 
-async function renameCurrentGroup() {
-  const group = await getCurrentGroup();
+async function renameTabGroup(tabId) {
+  const group = await getTabGroup(tabId);
   enterStep(
     'Rename group',
     'Enter a group name…',
@@ -589,7 +632,7 @@ async function renameCurrentGroup() {
       const title = query.trim();
       return [
         command('Save group name', title || 'Clear the group name', () =>
-          updateCurrentGroup(group.id, { title }),
+          updateTabGroup(tabId, group.id, { title }),
         ),
       ];
     },
@@ -598,8 +641,8 @@ async function renameCurrentGroup() {
   search.select();
 }
 
-async function chooseCurrentGroupColor() {
-  const group = await getCurrentGroup();
+async function chooseTabGroupColor(tabId) {
+  const group = await getTabGroup(tabId);
   const colors = Object.keys(groupColors).sort(
     (a, b) => Number(b === group.color) - Number(a === group.color),
   );
@@ -612,7 +655,7 @@ async function chooseCurrentGroupColor() {
           command(
             color[0].toUpperCase() + color.slice(1),
             color === group.color ? 'Current color' : '',
-            () => updateCurrentGroup(group.id, { color }),
+            () => updateTabGroup(tabId, group.id, { color }),
             { swatch: groupColors[color] },
           ),
         ),
@@ -622,37 +665,37 @@ async function chooseCurrentGroupColor() {
   );
 }
 
-async function foldCurrentGroup() {
-  const group = await getCurrentGroup();
-  await updateCurrentGroup(group.id, { collapsed: true });
+async function foldTabGroup(tabId) {
+  const group = await getTabGroup(tabId);
+  await updateTabGroup(tabId, group.id, { collapsed: true });
 }
 
-async function currentGroupTabIds() {
-  const group = await getCurrentGroup();
+async function groupTabIds(tabId) {
+  const group = await getTabGroup(tabId);
   const members = await chrome.tabs.query({ groupId: group.id, windowId: group.windowId });
   const ids = members.map((tab) => tab.id);
-  if (!ids.includes(sourceTabId)) throw new Error('The current tab changed groups.');
+  if (!ids.includes(tabId)) throw new Error('The tab changed groups.');
   return ids;
 }
 
-async function ungroupCurrentGroup() {
-  await chrome.tabs.ungroup(await currentGroupTabIds());
+async function ungroupTabGroup(tabId) {
+  await chrome.tabs.ungroup(await groupTabIds(tabId));
   await dismiss();
 }
 
-async function deleteCurrentGroup() {
-  await chrome.tabs.remove(await currentGroupTabIds());
+async function deleteTabGroup(tabId) {
+  await chrome.tabs.remove(await groupTabIds(tabId));
   await dismiss();
 }
 
-async function ungroupCurrentTab() {
-  const current = await chrome.tabs.get(sourceTabId);
-  if (current.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) {
-    tabs = tabs.map((tab) => (tab.id === current.id ? current : tab));
+async function ungroupTab(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) {
+    tabs = tabs.map((item) => (item.id === tabId ? tab : item));
     render(selected);
     return;
   }
-  await chrome.tabs.ungroup(current.id);
+  await chrome.tabs.ungroup(tabId);
   await dismiss();
 }
 
@@ -665,6 +708,7 @@ function render(index = 0) {
   const mainSearch = step ? null : parseSearch(search.value);
   path.hidden = !step;
   path.textContent = step?.title ?? '';
+  path.title = path.textContent;
   search.placeholder = step?.placeholder ?? mainPlaceholder;
   entries = step ? step.getRows(search.value) : currentRows(mainSearch);
   results.replaceChildren(
@@ -676,7 +720,7 @@ function render(index = 0) {
   else search.removeAttribute('aria-activedescendant');
   if (!entries.length) {
     const scope = mainSearch?.scope;
-    const emptyText = scope === 'tab' ? 'No matching tabs' : 'No matching actions';
+    const emptyText = scope === 'act' ? 'No matching actions' : 'No matching tabs';
     status(step?.emptyText || (scope ? emptyText : 'No results'));
   }
   byId('result-status').textContent = `${entries.length} results`;
@@ -757,11 +801,19 @@ results.addEventListener('contextmenu', (event) => {
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (
-    tabId !== sourceTabId ||
-    !['groupId', 'pinned', 'mutedInfo', 'url', 'splitViewId'].some((key) => key in change)
+    !['groupId', 'pinned', 'mutedInfo', 'url', 'splitViewId', 'title'].some(
+      (key) => key in change,
+    ) ||
+    !tabs.some((item) => item.id === tabId)
   )
     return;
   tabs = tabs.map((item) => (item.id === tabId ? tab : item));
+  if (!busy) render(selected);
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (!tabs.some((tab) => tab.id === tabId)) return;
+  tabs = tabs.filter((tab) => tab.id !== tabId);
   if (!busy) render(selected);
 });
 

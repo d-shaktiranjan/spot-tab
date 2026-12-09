@@ -15,6 +15,7 @@
     "scripting",
     "browsingData"
   ],
+  "optional_host_permissions": ["http://*/*", "https://*/*", "file:///*"],
   "icons": {
     "16": "src/icons/spot-16.png",
     "32": "src/icons/spot-32.png",

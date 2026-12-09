@@ -1,6 +1,7 @@
 export const searchFilters = [
   { scope: 'tab', prefix: ':tab', description: 'Search open tabs' },
   { scope: 'act', prefix: ':act', description: 'List and search actions' },
+  { scope: 'ref', prefix: ':ref', description: 'Run actions on another tab' },
 ];
 
 export function parseSearch(input) {

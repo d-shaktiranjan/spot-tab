@@ -12,6 +12,7 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
 - Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act stt` for **Scroll to top**.
+- Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
 - Search `close` or `group` to manage the tab marked **Current**, the one that opened Spot Tab. **Close current tab** closes it immediately. **Close other tabs** and **Close tabs to the right** keep pinned tabs and stay within that window.
 - Search `move tab` to move the current tab one position left or right, or to the leftmost or rightmost position. Pinned tabs move within the pinned section, and grouped tabs move within their group.
