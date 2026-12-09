@@ -2,6 +2,8 @@
 
 Spot Tab is a keyboard-first palette for finding, opening, closing, and grouping browser tabs.
 
+![Spot Tab search palette over a browser window](banners/spot-tab-store-marquee-1400x560.png)
+
 ## Install locally
 
 Open `brave://extensions` in Brave or `chrome://extensions` in Chrome. Enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`. If Spot Tab is already loaded, click **Reload** on its extension card.
@@ -48,7 +50,17 @@ The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live
 
 ## Chrome Web Store
 
-Zip `manifest.json` and `src/`, keeping `manifest.json` at the root of the archive. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Build the upload ZIP from the repository root. The command packages the committed files at `HEAD`. For a tagged release, replace `HEAD` with the release tag.
+
+```sh
+mkdir -p dist &&
+  git archive --format=zip --output=dist/spot-tab.zip HEAD \
+    manifest.json src LICENSE README.md
+```
+
+Upload `dist/spot-tab.zip`. The archive contains `manifest.json` at its root, the extension files, and the license and asset credit. The screenshots and promotional tiles in `banners/` are for the store listing.
+
+Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
 
 ## License and asset credits
 
