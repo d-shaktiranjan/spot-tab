@@ -9,34 +9,16 @@ export function getTabHost(tab) {
   }
 }
 
-export function findTabs(tabs, input, currentTabId) {
+export function findTabs(tabs, input) {
   const terms = input.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return tabs;
 
-  return tabs
-    .map((tab) => {
-      const title = (tab.title || '').toLowerCase();
-      const host = getTabHost(tab).toLowerCase();
-      const url = (tab.url || '').toLowerCase();
-      let score = 0;
-
-      for (const term of terms) {
-        if (title.startsWith(term)) score += 8;
-        else if (host.startsWith(term)) score += 6;
-        else if (title.includes(term)) score += 4;
-        else if (host.includes(term)) score += 3;
-        else if (url.includes(term)) score += 1;
-        else return null;
-      }
-      return { tab, score };
-    })
-    .filter(Boolean)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        Number(a.tab.id === currentTabId) - Number(b.tab.id === currentTabId) ||
-        (b.tab.lastAccessed ?? 0) - (a.tab.lastAccessed ?? 0),
-    )
-    .map(({ tab }) => tab);
+  return tabs.filter((tab) => {
+    const title = (tab.title || '').toLowerCase();
+    const host = getTabHost(tab).toLowerCase();
+    const url = (tab.url || '').toLowerCase();
+    return terms.every((term) => title.includes(term) || host.includes(term) || url.includes(term));
+  });
 }
 
 export function webUrl(template, query = '') {

@@ -61,7 +61,14 @@ async function refresh() {
   const visible = new Set(
     windows.filter((window) => window.incognito === privateWindow).map((window) => window.id),
   );
-  tabs = allTabs.filter((tab) => visible.has(tab.windowId) && !isPaletteTab(tab));
+  tabs = allTabs
+    .filter((tab) => visible.has(tab.windowId) && !isPaletteTab(tab))
+    .sort(
+      (a, b) =>
+        Number(b.windowId === sourceWindowId) - Number(a.windowId === sourceWindowId) ||
+        a.windowId - b.windowId ||
+        a.index - b.index,
+    );
   groups = allGroups.filter((group) => visible.has(group.windowId));
 }
 
@@ -134,7 +141,7 @@ function filterRows(rows, query) {
 }
 
 function tabRows(query, makeRow) {
-  return findTabs(tabs, query, sourceTabId).map((tab) => makeRow(tab));
+  return findTabs(tabs, query).map((tab) => makeRow(tab));
 }
 
 function settingsRow() {

@@ -39,7 +39,7 @@ The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live
 | `src/js/background.js`, `src/js/overlay.js`                             | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
 | `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css`     | Search, commands, and navigation in the shared launcher UI                           |
 | `src/js/palette-results.js`                                             | Render result rows, favicons, and current-tab indicators                             |
-| `src/js/search.js`                                                      | Rank tab matches and resolve new-tab searches or URLs                                |
+| `src/js/search.js`                                                      | Filter tab matches and resolve new-tab searches or URLs                              |
 | `src/js/tab-actions.js`, `src/js/split-view.js`                         | Run browser operations on tabs and native split views                                |
 | `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js` | Preferences UI and defaults                                                          |
 
