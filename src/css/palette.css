@@ -258,7 +258,8 @@ button:focus-visible,
   max-width: none;
   text-align: left;
 }
-.result-current {
+.result-current,
+.result-group {
   flex: none;
   padding: 1px 5px;
   border: 1px solid var(--line);
@@ -266,6 +267,13 @@ button:focus-visible,
   background: rgb(255 255 255 / 8%);
   color: var(--accent);
   font-size: 10px;
+}
+.result-group {
+  max-width: min(25%, 110px);
+  overflow: hidden;
+  border-inline-start: 2px solid var(--group-color, var(--muted));
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .result-hint {
   visibility: hidden;

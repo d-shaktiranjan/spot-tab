@@ -48,7 +48,7 @@ function makeIcon(entry, isBrave) {
   return mark;
 }
 
-export function makeResultRow(entry, index, currentTabId, isBrave) {
+export function makeResultRow(entry, index, currentTabId, isBrave, groupTag) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
   if (entry.filterSuggestion) row.classList.add('filter-suggestion');
@@ -74,6 +74,14 @@ export function makeResultRow(entry, index, currentTabId, isBrave) {
   hint.setAttribute('aria-hidden', 'true');
   if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave));
   row.append(text);
+  if (groupTag) {
+    const tag = document.createElement('span');
+    tag.className = 'result-group';
+    tag.title = groupTag.title;
+    tag.textContent = groupTag.title;
+    if (groupTag.color) tag.style.setProperty('--group-color', groupTag.color);
+    row.append(tag);
+  }
   if (entry.tab?.id === currentTabId) {
     const current = document.createElement('span');
     current.className = 'result-current';

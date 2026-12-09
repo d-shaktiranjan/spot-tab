@@ -769,8 +769,18 @@ function render(index = 0) {
   path.title = path.textContent;
   search.placeholder = step?.placeholder ?? mainPlaceholder;
   entries = step ? step.getRows(search.value) : currentRows(mainSearch);
+  const groupTags = preferences.showGroupTag
+    ? new Map(
+        groups.map((group) => [
+          group.id,
+          { title: group.title || 'Group', color: groupColors[group.color] },
+        ]),
+      )
+    : null;
   results.replaceChildren(
-    ...entries.map((entry, index) => makeResultRow(entry, index, sourceTabId, isBrave)),
+    ...entries.map((entry, index) =>
+      makeResultRow(entry, index, sourceTabId, isBrave, groupTags?.get(entry.tab?.groupId)),
+    ),
   );
   results.scrollTop = 0;
   selected = 0;
