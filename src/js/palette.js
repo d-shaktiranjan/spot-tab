@@ -40,6 +40,7 @@ document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
 let groups = [];
+let visibleWindows = new Set();
 let keywords = defaultPreferences.keywords;
 let isBrave = false;
 let entries = [];
@@ -67,18 +68,18 @@ async function refresh() {
     chrome.tabs.query({}),
     chrome.tabGroups.query({}),
   ]);
-  const visible = new Set(
+  visibleWindows = new Set(
     windows.filter((window) => window.incognito === privateWindow).map((window) => window.id),
   );
   tabs = allTabs
-    .filter((tab) => visible.has(tab.windowId) && !isPaletteTab(tab))
+    .filter((tab) => visibleWindows.has(tab.windowId) && !isPaletteTab(tab))
     .sort(
       (a, b) =>
         Number(b.windowId === sourceWindowId) - Number(a.windowId === sourceWindowId) ||
         a.windowId - b.windowId ||
         a.index - b.index,
     );
-  groups = allGroups.filter((group) => visible.has(group.windowId));
+  groups = allGroups.filter((group) => visibleWindows.has(group.windowId));
 }
 
 function label(tab) {
@@ -168,21 +169,23 @@ function settingsRow() {
   );
 }
 
+function groupRows(query, run) {
+  const rows = groups.map((group) =>
+    command(
+      groupTitle(group),
+      group.windowId === sourceWindowId ? 'Group · This window' : 'Group · Another window',
+      () => run(group),
+      { icon: '▤', swatch: groupColors[group.color] },
+    ),
+  );
+  return filterRows(rows, query);
+}
+
 function destinationChoices(action) {
   enterStep(
     'Tab group',
     'Find a group…',
-    (query) => {
-      const rows = groups.map((group) =>
-        command(
-          groupTitle(group),
-          group.windowId === sourceWindowId ? 'Group · This window' : 'Group · Another window',
-          () => openDestination(action, group.id),
-          { icon: '▤' },
-        ),
-      );
-      return filterRows(rows, query);
-    },
+    (query) => groupRows(query, (group) => openDestination(action, group.id)),
     { emptyText: 'No matching groups' },
   );
 }
@@ -417,17 +420,17 @@ function filterSuggestions(query) {
 
   return searchFilters
     .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
-    .map(({ scope, prefix, description }) => {
-      const actionsOnly = scope === 'act';
+    .map(({ scope, prefix, description, resultType }) => {
+      const article = resultType === 'action' ? 'an' : 'a';
       return command(
         prefix,
         description,
         () =>
           enterStep(
             prefix,
-            actionsOnly ? 'Find an action…' : 'Find a tab…',
+            `Find ${article} ${resultType}…`,
             (query) => currentRows({ scope, query }),
-            { emptyText: actionsOnly ? 'No matching actions' : 'No matching tabs' },
+            { emptyText: `No matching ${resultType}s` },
           ),
         { filterSuggestion: true },
       );
@@ -443,8 +446,47 @@ function referToTab(tab) {
   );
 }
 
+function referToGroup(group) {
+  enterStep(
+    `:gref · ${groupTitle(group)}`,
+    'Find a group action…',
+    (query) => {
+      const current = groups.find(({ id }) => id === group.id);
+      return current ? filterRows(groupCommands(current), query) : [];
+    },
+    { emptyText: 'No matching group actions' },
+  );
+}
+
+function groupCommands({ id, collapsed }) {
+  return [
+    command('Rename group', 'Change the group name', async () =>
+      renameGroup(await chrome.tabGroups.get(id)),
+    ),
+    command('Change group color', 'Choose a group color', async () =>
+      chooseGroupColor(await chrome.tabGroups.get(id)),
+    ),
+    command(
+      collapsed ? 'Unfold group' : 'Fold group',
+      collapsed ? 'Show its tabs' : 'Hide its tabs',
+      () => updateGroup(id, { collapsed: !collapsed }),
+    ),
+    command('Open new tab in group', 'Add a blank tab to the group', () => openDestination({}, id)),
+    command('Ungroup tabs', 'Keep every tab in the group open', async () =>
+      ungroupGroup(await chrome.tabGroups.get(id)),
+    ),
+    command(
+      'Delete group',
+      'Close every tab in the group',
+      async () => deleteGroup(await chrome.tabGroups.get(id)),
+      { destructive: true },
+    ),
+  ];
+}
+
 function currentRows({ scope, query }) {
   if (scope === 'act') return filterRows([newTabRow(''), ...paletteCommands()], query);
+  if (scope === 'gref') return groupRows(query, referToGroup);
   if (scope === 'ref') {
     return tabRows(query, (tab) =>
       command(label(tab), getTabHost(tab), () => referToTab(tab), { tab }),
@@ -616,15 +658,20 @@ async function getTabGroup(tabId) {
   return chrome.tabGroups.get(tab.groupId);
 }
 
-async function updateTabGroup(tabId, groupId, changes) {
-  const tab = await chrome.tabs.get(tabId);
-  if (tab.groupId !== groupId) throw new Error('The tab changed groups.');
+async function updateGroup(groupId, changes, tabId) {
+  if (tabId !== undefined) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.groupId !== groupId) throw new Error('The tab changed groups.');
+  }
   await chrome.tabGroups.update(groupId, changes);
   await dismiss();
 }
 
 async function renameTabGroup(tabId) {
-  const group = await getTabGroup(tabId);
+  renameGroup(await getTabGroup(tabId), tabId);
+}
+
+function renameGroup(group, tabId) {
   enterStep(
     'Rename group',
     'Enter a group name…',
@@ -632,7 +679,7 @@ async function renameTabGroup(tabId) {
       const title = query.trim();
       return [
         command('Save group name', title || 'Clear the group name', () =>
-          updateTabGroup(tabId, group.id, { title }),
+          updateGroup(group.id, { title }, tabId),
         ),
       ];
     },
@@ -642,7 +689,10 @@ async function renameTabGroup(tabId) {
 }
 
 async function chooseTabGroupColor(tabId) {
-  const group = await getTabGroup(tabId);
+  chooseGroupColor(await getTabGroup(tabId), tabId);
+}
+
+function chooseGroupColor(group, tabId) {
   const colors = Object.keys(groupColors).sort(
     (a, b) => Number(b === group.color) - Number(a === group.color),
   );
@@ -655,7 +705,7 @@ async function chooseTabGroupColor(tabId) {
           command(
             color[0].toUpperCase() + color.slice(1),
             color === group.color ? 'Current color' : '',
-            () => updateTabGroup(tabId, group.id, { color }),
+            () => updateGroup(group.id, { color }, tabId),
             { swatch: groupColors[color] },
           ),
         ),
@@ -667,24 +717,32 @@ async function chooseTabGroupColor(tabId) {
 
 async function foldTabGroup(tabId) {
   const group = await getTabGroup(tabId);
-  await updateTabGroup(tabId, group.id, { collapsed: true });
+  await updateGroup(group.id, { collapsed: true }, tabId);
 }
 
-async function groupTabIds(tabId) {
-  const group = await getTabGroup(tabId);
+async function groupTabIds(group, tabId) {
   const members = await chrome.tabs.query({ groupId: group.id, windowId: group.windowId });
   const ids = members.map((tab) => tab.id);
-  if (!ids.includes(tabId)) throw new Error('The tab changed groups.');
+  if (tabId !== undefined && !ids.includes(tabId)) throw new Error('The tab changed groups.');
+  if (!ids.length) throw new Error('The group has no open tabs.');
   return ids;
 }
 
 async function ungroupTabGroup(tabId) {
-  await chrome.tabs.ungroup(await groupTabIds(tabId));
+  await ungroupGroup(await getTabGroup(tabId), tabId);
+}
+
+async function ungroupGroup(group, tabId) {
+  await chrome.tabs.ungroup(await groupTabIds(group, tabId));
   await dismiss();
 }
 
 async function deleteTabGroup(tabId) {
-  await chrome.tabs.remove(await groupTabIds(tabId));
+  await deleteGroup(await getTabGroup(tabId), tabId);
+}
+
+async function deleteGroup(group, tabId) {
+  await chrome.tabs.remove(await groupTabIds(group, tabId));
   await dismiss();
 }
 
@@ -719,9 +777,8 @@ function render(index = 0) {
   if (entries.length) select(Math.min(index, entries.length - 1));
   else search.removeAttribute('aria-activedescendant');
   if (!entries.length) {
-    const scope = mainSearch?.scope;
-    const emptyText = scope === 'act' ? 'No matching actions' : 'No matching tabs';
-    status(step?.emptyText || (scope ? emptyText : 'No results'));
+    const filter = searchFilters.find(({ scope }) => scope === mainSearch?.scope);
+    status(step?.emptyText ?? (filter ? `No matching ${filter.resultType}s` : 'No results'));
   }
   byId('result-status').textContent = `${entries.length} results`;
   resize();
@@ -814,6 +871,25 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   if (!tabs.some((tab) => tab.id === tabId)) return;
   tabs = tabs.filter((tab) => tab.id !== tabId);
+  if (!busy) render(selected);
+});
+
+function cacheGroup(group) {
+  if (!visibleWindows.has(group.windowId)) return;
+  const index = groups.findIndex(({ id }) => id === group.id);
+  if (index === -1) groups.push(group);
+  else groups[index] = group;
+  if (!busy) render(selected);
+}
+
+chrome.tabGroups.onCreated.addListener(cacheGroup);
+chrome.tabGroups.onUpdated.addListener(cacheGroup);
+chrome.tabGroups.onRemoved.addListener((group) => {
+  const index = groups.findIndex(
+    ({ id, windowId }) => id === group.id && windowId === group.windowId,
+  );
+  if (index === -1) return;
+  groups.splice(index, 1);
   if (!busy) render(selected);
 });
 

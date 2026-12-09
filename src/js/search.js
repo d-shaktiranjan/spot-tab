@@ -1,7 +1,13 @@
 export const searchFilters = [
-  { scope: 'tab', prefix: ':tab', description: 'Search open tabs' },
-  { scope: 'act', prefix: ':act', description: 'List and search actions' },
-  { scope: 'ref', prefix: ':ref', description: 'Run actions on another tab' },
+  { scope: 'tab', prefix: ':tab', resultType: 'tab', description: 'Search open tabs' },
+  { scope: 'act', prefix: ':act', resultType: 'action', description: 'List and search actions' },
+  { scope: 'ref', prefix: ':ref', resultType: 'tab', description: 'Run actions on another tab' },
+  {
+    scope: 'gref',
+    prefix: ':gref',
+    resultType: 'group',
+    description: 'Run actions on a tab group',
+  },
 ];
 
 export function parseSearch(input) {
