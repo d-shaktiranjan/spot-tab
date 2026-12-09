@@ -1,6 +1,6 @@
 import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
-import { findTabs, getTabHost, newTabAction } from './search.js';
+import { findTabs, getTabHost, newTabAction, searchRank, searchTerms } from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
 import { changeTabZoom, closeTabsFrom, isPaletteTab, moveTab } from './tab-actions.js';
 
@@ -134,10 +134,14 @@ function command(title, description, run, details = {}) {
 }
 
 function filterRows(rows, query) {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((row) =>
-    terms.every((term) => `${row.title} ${row.description || ''}`.toLowerCase().includes(term)),
-  );
+  const terms = searchTerms(query);
+  if (!terms.length) return rows;
+
+  return rows
+    .map((row) => ({ row, rank: searchRank(terms, row.title, row.description || '') }))
+    .filter(({ rank }) => rank > 0)
+    .sort((a, b) => b.rank - a.rank)
+    .map(({ row }) => row);
 }
 
 function tabRows(query, makeRow) {

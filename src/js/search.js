@@ -1,3 +1,28 @@
+export function searchTerms(input) {
+  return input.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function isSubsequence(term, text) {
+  let position = 0;
+  for (const character of term) {
+    const match = text.indexOf(character, position);
+    if (match === -1) return false;
+    position = match + character.length;
+  }
+  return true;
+}
+
+export function searchRank(terms, title, ...details) {
+  const name = title.toLowerCase();
+  const fields = [name, ...details.map((detail) => detail.toLowerCase())];
+  const remaining = terms.filter((term) => !fields.some((field) => field.includes(term)));
+  if (!remaining.length) return 3;
+
+  const initials = name.match(/(?<![\p{L}\p{N}])[\p{L}\p{N}]/gu)?.join('') ?? '';
+  if (remaining.every((term) => initials.includes(term))) return 2;
+  return remaining.every((term) => isSubsequence(term, name)) ? 1 : 0;
+}
+
 export function getTabHost(tab) {
   try {
     const url = new URL(tab.url);
@@ -10,15 +35,10 @@ export function getTabHost(tab) {
 }
 
 export function findTabs(tabs, input) {
-  const terms = input.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = searchTerms(input);
   if (!terms.length) return tabs;
 
-  return tabs.filter((tab) => {
-    const title = (tab.title || '').toLowerCase();
-    const host = getTabHost(tab).toLowerCase();
-    const url = (tab.url || '').toLowerCase();
-    return terms.every((term) => title.includes(term) || host.includes(term) || url.includes(term));
-  });
+  return tabs.filter((tab) => searchRank(terms, tab.title || '', getTabHost(tab), tab.url || ''));
 }
 
 export function webUrl(template, query = '') {
