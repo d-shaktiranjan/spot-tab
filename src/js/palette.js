@@ -1,6 +1,14 @@
 import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
-import { findTabs, getTabHost, newTabAction, searchRank, searchTerms } from './search.js';
+import {
+  findTabs,
+  getTabHost,
+  newTabAction,
+  parseSearch,
+  searchFilters,
+  searchRank,
+  searchTerms,
+} from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
 import { changeTabZoom, closeTabsFrom, isPaletteTab, moveTab } from './tab-actions.js';
 
@@ -9,6 +17,7 @@ if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard
 
 const byId = (id) => document.getElementById(id);
 const search = byId('search');
+const mainPlaceholder = search.placeholder;
 const results = byId('results');
 const path = byId('path');
 const message = byId('message');
@@ -354,16 +363,16 @@ function runSplitAction(operation, expectedSplitId, otherTabId) {
   });
 }
 
-function currentRows(query) {
-  const tabMatches = tabRows(query, (tab) =>
-    command(label(tab), getTabHost(tab), () => focusTab(tab.id), { tab }),
-  );
+function newTabRow(query) {
   const action = newTabAction(query, keywords);
-  const create = command(action.title, action.description, () => openDestination(action), {
+  return command(action.title, action.description, () => openDestination(action), {
     action,
     icon: '+',
   });
-  const commands = [
+}
+
+function paletteCommands() {
+  return [
     ...currentTabCommands(),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
@@ -381,10 +390,47 @@ function currentRows(query) {
       { icon: 'ⓘ' },
     ),
   ];
-  const matchingCommands = query.trim() ? filterRows(commands, query) : [];
-  return action.preferred || query.trim().toLowerCase() === 'new'
-    ? [create, ...tabMatches, ...matchingCommands]
-    : [...tabMatches, ...matchingCommands, create];
+}
+
+function filterSuggestions(query) {
+  const input = query.toLowerCase();
+  if (!input) return [];
+
+  return searchFilters
+    .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
+    .map(({ scope, prefix, description }) => {
+      const tabsOnly = scope === 'tab';
+      return command(
+        prefix,
+        description,
+        () =>
+          enterStep(
+            prefix,
+            tabsOnly ? 'Find a tab…' : 'Find an action…',
+            (query) => currentRows({ scope, query }),
+            { emptyText: tabsOnly ? 'No matching tabs' : 'No matching actions' },
+          ),
+        { filterSuggestion: true },
+      );
+    });
+}
+
+function currentRows({ scope, query }) {
+  if (scope === 'act') return filterRows([newTabRow(''), ...paletteCommands()], query);
+
+  const suggestions = scope ? [] : filterSuggestions(query);
+  if (suggestions.length && query.startsWith(':')) return suggestions;
+
+  const tabMatches = tabRows(query, (tab) =>
+    command(label(tab), getTabHost(tab), () => focusTab(tab.id), { tab }),
+  );
+  if (scope === 'tab') return tabMatches;
+
+  const create = newTabRow(query);
+  const matchingCommands = query ? filterRows(paletteCommands(), query) : [];
+  return create.action.preferred || query.toLowerCase() === 'new'
+    ? [create, ...suggestions, ...tabMatches, ...matchingCommands]
+    : [...suggestions, ...tabMatches, ...matchingCommands, create];
 }
 
 function tabActions(entry) {
@@ -616,11 +662,11 @@ function openDestination(action, groupId) {
 
 function render(index = 0) {
   const step = steps.at(-1);
-  const query = search.value;
+  const mainSearch = step ? null : parseSearch(search.value);
   path.hidden = !step;
   path.textContent = step?.title ?? '';
-  search.placeholder = step?.placeholder ?? 'Find tabs or commands…';
-  entries = step ? step.getRows(query) : currentRows(query);
+  search.placeholder = step?.placeholder ?? mainPlaceholder;
+  entries = step ? step.getRows(search.value) : currentRows(mainSearch);
   results.replaceChildren(
     ...entries.map((entry, index) => makeResultRow(entry, index, sourceTabId, isBrave)),
   );
@@ -628,7 +674,11 @@ function render(index = 0) {
   selected = 0;
   if (entries.length) select(Math.min(index, entries.length - 1));
   else search.removeAttribute('aria-activedescendant');
-  if (!entries.length) status(step?.emptyText || 'No results');
+  if (!entries.length) {
+    const scope = mainSearch?.scope;
+    const emptyText = scope === 'tab' ? 'No matching tabs' : 'No matching actions';
+    status(step?.emptyText || (scope ? emptyText : 'No results'));
+  }
   byId('result-status').textContent = `${entries.length} results`;
   resize();
 }

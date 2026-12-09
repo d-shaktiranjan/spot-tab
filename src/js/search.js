@@ -1,3 +1,16 @@
+export const searchFilters = [
+  { scope: 'tab', prefix: ':tab', description: 'Search open tabs' },
+  { scope: 'act', prefix: ':act', description: 'List and search actions' },
+];
+
+export function parseSearch(input) {
+  const query = input.trim();
+  const [firstWord] = query.toLowerCase().split(/\s+/, 1);
+  const filter = searchFilters.find(({ prefix }) => firstWord === prefix);
+  if (!filter) return { scope: null, query };
+  return { scope: filter.scope, query: query.slice(filter.prefix.length).trimStart() };
+}
+
 export function searchTerms(input) {
   return input.trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
