@@ -13,7 +13,7 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 ## Use the palette
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
-- Choose **Select**, then click tabs or press **Enter** to mark them. Your selections stay checked as you search. Choose **Actions** or press **Shift Enter** to close, reload, duplicate, pin, mute, or remove the selected tabs from their groups.
+- Choose **Select**, then click tabs or press **Enter** to mark them. Your selections stay checked as you search. Choose **Actions** or press **Shift Enter** to close, reload, duplicate, pin, mute, or group selected tabs. **Add to group** lets you choose an existing group or create a new one for unpinned tabs in the same window. Batch actions are on by default. Use **Enable batch tab actions** in Settings to change this.
 - Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act scroll top` for **Scroll to top**.
 - Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
 - Use `:gref` to pick an open tab group and see its group actions. Type `:gref work` to find a group by name. Select it to rename it, change its color, fold or unfold it, ungroup or close its tabs, or open a new tab in it.

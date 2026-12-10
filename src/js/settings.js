@@ -45,6 +45,12 @@ bindCheckbox(
   'group-tag-status',
   'Could not save the group tag setting. Try again.',
 );
+bindCheckbox(
+  'enableBatchActions',
+  'enable-batch-actions',
+  'batch-actions-status',
+  'Could not save the batch actions setting. Try again.',
+);
 
 function appendKeyword(keyword = { key: '', url: '' }) {
   const row = document.createElement('div');
