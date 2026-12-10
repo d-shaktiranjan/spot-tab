@@ -1,33 +1,68 @@
 name: Publish release
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Number of the merged release pull request
+        required: true
+        type: string
 
 jobs:
   release:
-    if: github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'release/')
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release/')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     concurrency:
-      group: publish-${{ github.event.pull_request.head.ref }}
+      group: publish-release-pr-${{ github.event.pull_request.number || inputs.pull_request }}
       cancel-in-progress: false
     defaults:
       run:
         shell: bash
-    env:
-      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-
     steps:
-      - name: Read release version
+      - name: Resolve release pull request
         id: version
         env:
           RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          RELEASE_PR: ${{ inputs.pull_request }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ ! "$RELEASE_PR" =~ ^[1-9][0-9]*$ ]]; then
+              echo '::error::Enter a pull request number.'
+              exit 1
+            fi
+
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$RELEASE_PR")
+            if ! jq -e --arg repo "$GITHUB_REPOSITORY" \
+              '.merged and .base.ref == "main" and .head.repo.full_name == $repo' <<< "$pr" > /dev/null; then
+              echo '::error::Select a release pull request merged into main from this repository.'
+              exit 1
+            fi
+            RELEASE_BRANCH=$(jq -r .head.ref <<< "$pr")
+            MERGE_SHA=$(jq -r .merge_commit_sha <<< "$pr")
+          fi
+
           if [[ "$RELEASE_BRANCH" =~ ^release/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            printf 'number=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            version=${BASH_REMATCH[1]}
+            if [[ ! "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo '::error::The release pull request is missing a valid merge commit.'
+              exit 1
+            fi
+            printf 'number=%s\nmerge_sha=%s\n' "$version" "$MERGE_SHA" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo '::error::The pull request branch must match release/x.x.x.'
+            exit 1
           fi
 
       - name: Check out main
@@ -42,6 +77,7 @@ jobs:
         if: steps.version.outputs.number != ''
         env:
           VERSION: ${{ steps.version.outputs.number }}
+          MERGE_SHA: ${{ steps.version.outputs.merge_sha }}
         run: |
           if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
             echo '::error::The release commit is outside the history of main.'
@@ -59,6 +95,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.number }}
+          MERGE_SHA: ${{ steps.version.outputs.merge_sha }}
         run: |
           tag="v$VERSION"
           asset="spot-tab-$VERSION.zip"

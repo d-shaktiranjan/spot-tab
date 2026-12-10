@@ -50,7 +50,9 @@ The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live
 
 ## Chrome Web Store
 
-Merge a pull request from `release/x.x.x` into `main` to publish `spot-tab-x.x.x.zip` on the `vx.x.x` GitHub release. For example, merging `release/1.2.0` publishes `spot-tab-1.2.0.zip` on `v1.2.0`.
+Merge a pull request from this repository’s `release/x.x.x` branch into `main` to publish `spot-tab-x.x.x.zip` on the `vx.x.x` GitHub release. For example, merging `release/1.3.0` publishes `spot-tab-1.3.0.zip` on `v1.3.0`.
+
+To recover a missed release, open **Actions → Publish release → Run workflow**, select `main`, and enter the merged pull request number.
 
 Build the upload ZIP from the repository root. The command packages the committed files at `HEAD`. For a tagged release, replace `HEAD` with the release tag.
 
