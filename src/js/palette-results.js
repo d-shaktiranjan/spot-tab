@@ -74,6 +74,14 @@ export function makeResultRow(entry, index, currentTabId, isBrave, groupTag, che
   hint.setAttribute('aria-hidden', 'true');
   if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave));
   row.append(text);
+  if (entry.tab?.pinned) {
+    const pin = document.createElement('span');
+    pin.className = 'result-pin';
+    pin.title = 'Pinned';
+    pin.setAttribute('role', 'img');
+    pin.setAttribute('aria-label', 'Pinned');
+    row.append(pin);
+  }
   if (groupTag) {
     const tag = document.createElement('span');
     tag.className = 'result-group';

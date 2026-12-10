@@ -217,6 +217,7 @@ function tabCommands(tabId) {
   const grouped = tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
   const noGroup = `${tabName} is not in a group`;
   const muted = Boolean(tab.mutedInfo?.muted);
+  const pinAction = tab.pinned ? batchTabActions.unpin : batchTabActions.pin;
   const isWebsite = /^https?:\/\//i.test(tab.url ?? '');
   const canScript = isWebsite || tab.url?.startsWith('file://');
   return [
@@ -227,6 +228,7 @@ function tabCommands(tabId) {
       () => dismissAfter(chrome.tabs.remove(tabId)),
       { destructive: true },
     ),
+    command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
     command(
       'Close other tabs',
       `Keep the ${tabName.toLowerCase()} and pinned tabs`,
@@ -412,8 +414,15 @@ function newTabRow(query) {
 }
 
 function paletteCommands() {
+  const hasPinnedTabs = tabs.some((tab) => tab.pinned);
   return [
     ...tabCommands(sourceTabId),
+    command(
+      'Unpin all tabs',
+      hasPinnedTabs ? 'Across all windows' : 'No pinned tabs',
+      unpinAllTabs,
+      { disabled: !hasPinnedTabs },
+    ),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
       openDestination({ url: 'chrome://downloads/' }),
@@ -629,6 +638,29 @@ async function applyBatchAction(action) {
   render(selected);
   const completed = tabIds.length - failed.size;
   status(`Completed for ${completed} of ${tabIds.length} selected tabs.`);
+}
+
+async function unpinAllTabs() {
+  await refresh();
+  const tabIds = tabs.filter((tab) => tab.pinned).map((tab) => tab.id);
+  if (!tabIds.length) {
+    render(selected);
+    status('No pinned tabs.');
+    return;
+  }
+
+  const { failedTabIds } = await sendBrowserAction({
+    type: 'palette-batch-tabs',
+    action: 'unpin',
+    tabIds,
+  });
+  if (!failedTabIds.length) {
+    await dismiss();
+    return;
+  }
+
+  render(selected);
+  status(`Unpinned ${tabIds.length - failedTabIds.length} of ${tabIds.length} tabs.`);
 }
 
 async function sendBrowserAction(message) {

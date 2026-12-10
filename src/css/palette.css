@@ -319,6 +319,39 @@ button:focus-visible,
   max-width: none;
   text-align: left;
 }
+.result-pin {
+  display: grid;
+  place-items: center;
+  flex: 0 0 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.result-pin::before {
+  width: 10px;
+  height: 13px;
+  background: currentColor;
+  clip-path: polygon(
+    15% 0,
+    85% 0,
+    85% 15%,
+    72% 15%,
+    72% 42%,
+    100% 60%,
+    100% 70%,
+    59% 70%,
+    59% 86%,
+    50% 100%,
+    41% 86%,
+    41% 70%,
+    0 70%,
+    0 60%,
+    28% 42%,
+    28% 15%,
+    15% 15%
+  );
+  content: '';
+  transform: rotate(35deg);
+}
 .result-current,
 .result-group {
   flex: none;
