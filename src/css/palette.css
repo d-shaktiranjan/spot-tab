@@ -10,6 +10,9 @@
   --muted: #d4d0d5;
   --line: rgb(255 255 255 / 12%);
   --accent: #ede8ef;
+  /* The palette's height range, in the overlay and the toolbar popup alike. */
+  --palette-min-height: 110px;
+  --palette-max-height: 404px;
   --glass-rim: linear-gradient(
     118deg,
     rgb(255 255 255 / 29%),
@@ -83,7 +86,9 @@ button:focus-visible,
 
 .toolbar-popup .palette {
   width: 620px;
-  height: var(--palette-height, 360px);
+  height: auto;
+  min-height: var(--palette-min-height);
+  max-height: var(--palette-max-height);
 }
 
 .search-box {
@@ -155,13 +160,17 @@ button:focus-visible,
   font-size: 12px;
 }
 
-.results {
-  flex: 1;
+.results-viewport {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 3px 8px 9px;
   scrollbar-width: thin;
   scrollbar-color: #858085 transparent;
+}
+
+/* Inside its scroll viewport, the list keeps the full height of its rows. */
+.results {
+  padding: 3px 8px 9px;
 }
 
 .result {

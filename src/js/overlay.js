@@ -39,13 +39,17 @@ export function mountOverlay(url) {
   const top = 'min(20dvh, max(12px, calc(100dvh - 420px)))';
   const availableHeight = `calc(100dvh - ${top} - 12px)`;
   let sizeRevision = 0;
+  let shown = false;
   frame.title = 'Spot Tab';
   frame.referrerPolicy = 'no-referrer';
   frame.style.cssText =
-    `width:min(620px,calc(100vw - 24px));height:min(404px,${availableHeight});` +
+    `width:min(620px,calc(100vw - 24px));height:${availableHeight};` +
     `margin-top:${top};border:0;border-radius:23px;` +
     'backdrop-filter:blur(9px) brightness(.66) saturate(110%);' +
-    'box-shadow:0 24px 58px #0006,0 2px 10px #0005;';
+    'box-shadow:0 24px 58px #0006,0 2px 10px #0005;' +
+    // The frame loads unseen: only the palette knows its height, and it reports it once it has
+    // rendered. Opacity, unlike visibility or display, keeps the frame focusable meanwhile.
+    'opacity:0;';
   frame.src = url;
   // A cross-origin frame cannot take focus itself, so the page focuses it once it loads.
   frame.addEventListener('load', () => frame.focus());
@@ -62,19 +66,19 @@ export function mountOverlay(url) {
   }
 
   function onMessage(message) {
-    if (message.type === 'dismiss-overlay' && message.token === token) close();
-    if (message.type === 'overlay-ready' && message.token === token) {
-      clearTimeout(timeout);
-      ready('opened');
-      frame.focus();
-    }
-    if (
-      message.type === 'overlay-size' &&
-      message.token === token &&
-      message.revision > sizeRevision
-    ) {
+    if (message.token !== token) return;
+    if (message.type === 'dismiss-overlay') close();
+    if (message.type === 'overlay-size' && message.revision > sizeRevision) {
       sizeRevision = message.revision;
-      frame.style.height = `min(${Math.max(110, Math.min(404, message.height))}px, ${availableHeight})`;
+      frame.style.height = `min(${message.height}px, ${availableHeight})`;
+      // The first size means the palette has rendered: show it at its real height.
+      if (!shown) {
+        shown = true;
+        clearTimeout(timeout);
+        frame.style.opacity = '';
+        ready('opened');
+        frame.focus();
+      }
     }
   }
 

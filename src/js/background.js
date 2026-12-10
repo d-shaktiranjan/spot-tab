@@ -193,12 +193,7 @@ async function paletteMessage(message, sender) {
   const { [key]: launch } = await chrome.storage.session.get(key);
   if (!launch || sender.tab?.id !== launch.tabId || !sender.frameId) return;
 
-  if (message.type === 'palette-init') {
-    chrome.tabs
-      .sendMessage(launch.tabId, { type: 'overlay-ready', token }, { frameId: 0 })
-      .catch(() => {});
-    return launch;
-  }
+  if (message.type === 'palette-init') return launch;
   if (message.type === 'palette-size') {
     const { height, revision } = message;
     await chrome.tabs
