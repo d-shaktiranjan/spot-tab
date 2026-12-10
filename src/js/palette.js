@@ -11,8 +11,10 @@ const byId = (id) => document.getElementById(id);
 const search = byId('search');
 const mainPlaceholder = search.placeholder;
 const results = byId('results');
+const resultsViewport = byId('results-viewport');
 const path = byId('path');
 const message = byId('message');
+const palette = document.querySelector('.palette');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
 // The tabGroups API exposes color names. The browser renders the selected color in its own theme.
@@ -39,6 +41,7 @@ let entries = [];
 let selected = 0;
 let busy = false;
 let sizeRevision = 0;
+let reportedHeight = 0;
 const steps = [];
 
 // The overlay frame gains focus after the page focuses it, so pass that focus to the search field.
@@ -81,21 +84,31 @@ function label(tab) {
 function status(text = '') {
   message.textContent = text;
   message.hidden = !text;
-  resize();
 }
 
-function resize() {
-  const height = 68 + entries.length * 36 + (message.hidden ? 0 : message.offsetHeight);
-  if (overlay) {
-    chrome.runtime
-      .sendMessage({ type: 'palette-size', height, revision: ++sizeRevision })
-      .catch(() => {});
-  } else {
-    document.body.style.setProperty(
-      '--palette-height',
-      `${Math.max(110, Math.min(404, height))}px`,
-    );
-  }
+// The toolbar popup sizes itself to the palette. The overlay frame cannot, so the palette
+// reports the height it wants: the frame sets the palette's height, which is why this adds
+// up its fixed parts and every row rather than reading its current size.
+function reportSize() {
+  // Nothing is laid out yet, and the first size is what shows the panel.
+  if (palette.hidden) return;
+  const style = getComputedStyle(document.documentElement);
+  const min = parseFloat(style.getPropertyValue('--palette-min-height'));
+  const max = parseFloat(style.getPropertyValue('--palette-max-height'));
+  const wanted = palette.offsetHeight - resultsViewport.clientHeight + results.offsetHeight;
+  const height = Math.round(Math.min(max, Math.max(min, wanted)));
+  if (height === reportedHeight) return;
+  reportedHeight = height;
+  chrome.runtime
+    .sendMessage({ type: 'palette-size', height, revision: ++sizeRevision })
+    .catch(() => {});
+}
+
+// The rows change the list's size; the search box and message change the viewport's.
+if (overlay) {
+  const observer = new ResizeObserver(reportSize);
+  observer.observe(results);
+  observer.observe(resultsViewport);
 }
 
 function groupTitle(group) {
@@ -770,7 +783,7 @@ function render(index = 0) {
       makeResultRow(entry, index, sourceTabId, isBrave, groupTags?.get(entry.tab?.groupId)),
     ),
   );
-  results.scrollTop = 0;
+  resultsViewport.scrollTop = 0;
   selected = 0;
   if (entries.length) select(Math.min(index, entries.length - 1));
   else search.removeAttribute('aria-activedescendant');
@@ -779,7 +792,6 @@ function render(index = 0) {
     status(step?.emptyText ?? (filter ? `No matching ${filter.resultType}s` : 'No results'));
   }
   byId('result-status').textContent = `${entries.length} results`;
-  resize();
 }
 
 function select(index) {
@@ -840,7 +852,8 @@ document.addEventListener('keydown', (event) => {
     back();
   }
 });
-results.addEventListener('mousedown', (event) => event.preventDefault());
+// Keep focus in the search field when the list or its scrollbar is clicked.
+resultsViewport.addEventListener('mousedown', (event) => event.preventDefault());
 results.addEventListener('click', (event) => {
   const row = event.target.closest('[data-index]');
   if (row) activate(Number(row.dataset.index));
@@ -912,6 +925,5 @@ try {
 } catch {
   status('Could not load open tabs.');
 }
-document.querySelector('.palette').hidden = false;
+palette.hidden = false;
 search.focus();
-resize();
