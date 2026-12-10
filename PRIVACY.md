@@ -8,7 +8,7 @@ Spot Tab is a keyboard-driven browser extension for finding and managing tabs. I
 
 - **Open tabs.** Spot Tab reads open-tab titles, URLs, and browser-provided icons to show search results. It uses tab, window, and group information to carry out the commands you choose. Text typed to filter open tabs stays in the launcher.
 - **Preferences.** Launcher settings and custom keyword templates are saved locally in the browser profile. Temporary launcher state, such as the ID of the tab that opened Spot Tab, is kept in browser session storage.
-- **Hard reload.** When you choose this command, Spot Tab clears the browser cache for the current website’s origin and reloads the current tab. The command leaves cookies, history, and site storage intact.
+- **Hard reload.** When you choose this command, Spot Tab clears the browser cache for the target website’s origin and reloads the selected tab. The command leaves cookies, history, and site storage intact.
 
 ## Websites and search providers
 
@@ -23,13 +23,15 @@ You can change your preferences and remove custom keywords in Spot Tab settings.
 | Permission     | How Spot Tab uses it                                                            |
 | -------------- | ------------------------------------------------------------------------------- |
 | `activeTab`    | Gets temporary access to the active tab when you invoke the launcher.           |
-| `browsingData` | Clears the current website’s browser cache when you choose **Hard reload**.     |
+| `browsingData` | Clears the selected site’s browser cache when you choose **Hard reload**.       |
 | `favicon`      | Displays browser-provided icons for tab results.                                |
-| `scripting`    | Runs bundled code to display the overlay or open the browser’s print dialog.    |
+| `scripting`    | Runs bundled code for the overlay, page scrolling, and the print dialog.        |
 | `search`       | Uses the browser’s default provider when you select **Search the web**.         |
 | `storage`      | Saves local preferences and temporary launcher state.                           |
 | `tabGroups`    | Lists and edits browser tab groups when you use group commands.                 |
 | `tabs`         | Reads titles and URLs for tab search and identifies tabs for the chosen action. |
+
+When you print or scroll on a tab selected with `:ref`, Spot Tab may ask for optional access to that site. You can revoke a grant in the extension’s site-access settings.
 
 Spot Tab’s use of information from Chrome APIs follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including the Limited Use requirements.
 

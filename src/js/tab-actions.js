@@ -39,15 +39,15 @@ export async function changeTabZoom(tabId, direction) {
   return true;
 }
 
-async function getSourceWindowTabs(tabId, windowId) {
+async function getTabAndWindowTabs(tabId, windowId) {
   const windowTabs = await chrome.tabs.query({ windowId });
   const current = windowTabs.find((tab) => tab.id === tabId);
-  if (!current) throw new Error('The tab that opened Spot Tab moved or closed.');
+  if (!current) throw new Error('The tab moved or closed.');
   return { current, windowTabs };
 }
 
 export async function closeTabsFrom(tabId, windowId, rightOnly) {
-  const { current, windowTabs } = await getSourceWindowTabs(tabId, windowId);
+  const { current, windowTabs } = await getTabAndWindowTabs(tabId, windowId);
   const ids = windowTabs
     .filter(
       (tab) =>
@@ -61,7 +61,7 @@ export async function closeTabsFrom(tabId, windowId, rightOnly) {
 }
 
 export async function moveTab(tabId, windowId, direction, toEdge) {
-  const { current, windowTabs } = await getSourceWindowTabs(tabId, windowId);
+  const { current, windowTabs } = await getTabAndWindowTabs(tabId, windowId);
   const ungrouped = chrome.tabGroups.TAB_GROUP_ID_NONE;
   const grouped = current.groupId !== ungrouped;
   const positions = windowTabs

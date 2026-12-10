@@ -8,6 +8,7 @@ const paletteActions = new Set([
   'palette-switch-tab',
   'palette-open-tab',
   'palette-print',
+  'palette-scroll',
   'palette-hard-reload',
   'palette-split-view',
 ]);
@@ -116,17 +117,19 @@ async function hardReload(tabId) {
   await chrome.tabs.reload(tabId, { bypassCache: true });
 }
 
-async function printTab(tabId) {
+async function printTab(tabId, dismissOverlay) {
   await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => {
-      globalThis.spotTabDismiss?.();
+    args: [dismissOverlay],
+    func: (dismissOverlay) => {
+      if (dismissOverlay) globalThis.spotTabDismiss?.();
       setTimeout(() => window.print(), 0);
     },
   });
 }
 
 async function runPaletteAction(message, launch) {
+  const targetTabId = message.targetTabId ?? launch.tabId;
   switch (message.type) {
     case 'palette-switch-tab': {
       const tab = await chrome.tabs.update(message.tabId, { active: true });
@@ -137,14 +140,27 @@ async function runPaletteAction(message, launch) {
       await openDestination(launch.windowId, message.action, message.groupId);
       break;
     case 'palette-print':
-      await printTab(launch.tabId);
+      await printTab(targetTabId, targetTabId === launch.tabId);
+      break;
+    case 'palette-scroll':
+      await chrome.scripting.executeScript({
+        target: { tabId: targetTabId },
+        args: [message.toBottom],
+        func: (toBottom) => {
+          const page = document.scrollingElement;
+          if (page) window.scrollTo({ top: toBottom ? page.scrollHeight : 0, behavior: 'instant' });
+        },
+      });
       break;
     case 'palette-hard-reload':
-      await hardReload(launch.tabId);
+      await hardReload(targetTabId);
       break;
-    case 'palette-split-view':
-      await manageSplit(launch, message);
+    case 'palette-split-view': {
+      const activate = targetTabId === launch.tabId;
+      const windowId = activate ? launch.windowId : (await chrome.tabs.get(targetTabId)).windowId;
+      await manageSplit({ tabId: targetTabId, windowId, activate }, message);
       break;
+    }
   }
   return { ok: true };
 }

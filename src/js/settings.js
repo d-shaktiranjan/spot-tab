@@ -39,6 +39,12 @@ bindCheckbox(
   'tab-count-status',
   'Could not save the tab count setting. Try again.',
 );
+bindCheckbox(
+  'showGroupTag',
+  'show-group-tag',
+  'group-tag-status',
+  'Could not save the group tag setting. Try again.',
+);
 
 function appendKeyword(keyword = { key: '', url: '' }) {
   const row = document.createElement('div');

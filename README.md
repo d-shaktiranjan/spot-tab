@@ -2,6 +2,8 @@
 
 Spot Tab is a keyboard-first palette for finding, opening, closing, and grouping browser tabs.
 
+![Spot Tab search palette over a browser window](banners/spot-tab-store-marquee-1400x560.png)
+
 ## Install locally
 
 Open `brave://extensions` in Brave or `chrome://extensions` in Chrome. Enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`. If Spot Tab is already loaded, click **Reload** on its extension card.
@@ -11,6 +13,9 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 ## Use the palette
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
+- Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act scroll top` for **Scroll to top**.
+- Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
+- Use `:gref` to pick an open tab group and see its group actions. Type `:gref work` to find a group by name. Select it to rename it, change its color, fold or unfold it, ungroup or close its tabs, or open a new tab in it.
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
 - Search `close` or `group` to manage the tab marked **Current**, the one that opened Spot Tab. **Close current tab** closes it immediately. **Close other tabs** and **Close tabs to the right** keep pinned tabs and stay within that window.
 - Search `move tab` to move the current tab one position left or right, or to the leftmost or rightmost position. Pinned tabs move within the pinned section, and grouped tabs move within their group.
@@ -39,13 +44,25 @@ The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live
 | `src/js/background.js`, `src/js/overlay.js`                             | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
 | `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css`     | Search, commands, and navigation in the shared launcher UI                           |
 | `src/js/palette-results.js`                                             | Render result rows, favicons, and current-tab indicators                             |
-| `src/js/search.js`                                                      | Rank tab matches and resolve new-tab searches or URLs                                |
+| `src/js/search.js`                                                      | Filter tab matches and resolve new-tab searches or URLs                              |
 | `src/js/tab-actions.js`, `src/js/split-view.js`                         | Run browser operations on tabs and native split views                                |
 | `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js` | Preferences UI and defaults                                                          |
 
 ## Chrome Web Store
 
-Zip `manifest.json` and `src/`, keeping `manifest.json` at the root of the archive. Include `LICENSE` and this README with the asset credit. Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Merge a pull request from `release/x.x.x` into `main` to publish `spot-tab-x.x.x.zip` on the `vx.x.x` GitHub release. For example, merging `release/1.2.0` publishes `spot-tab-1.2.0.zip` on `v1.2.0`.
+
+Build the upload ZIP from the repository root. The command packages the committed files at `HEAD`. For a tagged release, replace `HEAD` with the release tag.
+
+```sh
+mkdir -p dist &&
+  git archive --format=zip --output=dist/spot-tab.zip HEAD \
+    manifest.json src LICENSE README.md
+```
+
+Upload `dist/spot-tab.zip`. The archive contains `manifest.json` at its root, the extension files, and the license and asset credit. The screenshots and promotional tiles in `banners/` are for the store listing.
+
+Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
 
 ## License and asset credits
 

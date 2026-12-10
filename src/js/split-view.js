@@ -26,7 +26,10 @@ export function splitPanes(current, tabs) {
   return current.index < partner.index ? [current, partner] : [partner, current];
 }
 
-export async function manageSplit({ tabId, windowId }, { operation, otherTabId, expectedSplitId }) {
+export async function manageSplit(
+  { tabId, windowId, activate = true },
+  { operation, otherTabId, expectedSplitId },
+) {
   if (!supportsSplitView()) throw new Error('Split view is unavailable in this browser.');
 
   const tabs = await chrome.tabs.query({ windowId });
@@ -36,7 +39,7 @@ export async function manageSplit({ tabId, windowId }, { operation, otherTabId, 
 
   if (operation === 'split' && expectedSplitId === -1) {
     if (otherTabId === undefined) {
-      await chrome.tabs.create({ windowId, splitWithTabId: tabId });
+      await chrome.tabs.create({ windowId, splitWithTabId: tabId, active: activate });
       return;
     }
     const other = tabs.find((tab) => tab.id === otherTabId);
@@ -71,7 +74,7 @@ export async function manageSplit({ tabId, windowId }, { operation, otherTabId, 
     if (!other || !canPairWith(current, other))
       throw new Error('That tab can no longer be paired.');
     await pairTabs(partner, other, !partnerIsRight, current);
-    await chrome.tabs.update(other.id, { active: true });
+    if (activate) await chrome.tabs.update(other.id, { active: true });
   } else {
     throw new Error('This split view action is unavailable.');
   }

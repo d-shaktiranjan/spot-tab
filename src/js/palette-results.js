@@ -48,16 +48,17 @@ function makeIcon(entry, isBrave) {
   return mark;
 }
 
-export function makeResultRow(entry, index, currentTabId, isBrave) {
+export function makeResultRow(entry, index, currentTabId, isBrave, groupTag) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
+  if (entry.filterSuggestion) row.classList.add('filter-suggestion');
   row.id = `result-${index}`;
   row.dataset.index = index;
   row.setAttribute('role', 'option');
   if (entry.disabled) row.setAttribute('aria-disabled', 'true');
   const text = document.createElement('span');
   text.className = 'result-details';
-  const title = document.createElement('span');
+  const title = document.createElement(entry.filterSuggestion ? 'code' : 'span');
   title.className = 'result-title';
   title.textContent = entry.title;
   text.append(title);
@@ -71,7 +72,16 @@ export function makeResultRow(entry, index, currentTabId, isBrave) {
   hint.className = 'result-hint';
   hint.textContent = '↵';
   hint.setAttribute('aria-hidden', 'true');
-  row.append(makeIcon(entry, isBrave), text);
+  if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave));
+  row.append(text);
+  if (groupTag) {
+    const tag = document.createElement('span');
+    tag.className = 'result-group';
+    tag.title = groupTag.title;
+    tag.textContent = groupTag.title;
+    if (groupTag.color) tag.style.setProperty('--group-color', groupTag.color);
+    row.append(tag);
+  }
   if (entry.tab?.id === currentTabId) {
     const current = document.createElement('span');
     current.className = 'result-current';

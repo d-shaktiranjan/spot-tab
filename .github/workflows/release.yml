@@ -1,0 +1,101 @@
+name: Publish release
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+jobs:
+  release:
+    if: github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ github.event.pull_request.head.ref }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    env:
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+
+    steps:
+      - name: Read release version
+        id: version
+        env:
+          RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ "$RELEASE_BRANCH" =~ ^release/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            printf 'number=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out main
+        if: steps.version.outputs.number != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Package the merged commit
+        if: steps.version.outputs.number != ''
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
+            echo '::error::The release commit is outside the history of main.'
+            exit 1
+          fi
+
+          mkdir -p dist
+          git archive --format=zip --output="dist/spot-tab-$VERSION.zip" "$MERGE_SHA" \
+            manifest.json src LICENSE README.md
+          unzip -tq "dist/spot-tab-$VERSION.zip"
+
+      - name: Publish the GitHub release
+        if: steps.version.outputs.number != ''
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          tag="v$VERSION"
+          asset="spot-tab-$VERSION.zip"
+          zip="dist/$asset"
+
+          tag_sha=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)
+          if [[ -n "$tag_sha" && "$tag_sha" != "$MERGE_SHA" ]]; then
+            echo "::error::Tag $tag already points to a different commit."
+            exit 1
+          fi
+
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish,assets); then
+            if [[ -z "$tag_sha" && "$(jq -r .targetCommitish <<< "$release")" != "$MERGE_SHA" ]]; then
+              echo "::error::Release $tag targets a different commit."
+              exit 1
+            fi
+          else
+            gh release create "$tag" --target "$MERGE_SHA" --title "Spot Tab $VERSION" \
+              --generate-notes --draft
+            release='{"isDraft":true,"assets":[]}'
+          fi
+
+          draft=$(jq -r .isDraft <<< "$release")
+          if jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' <<< "$release" > /dev/null; then
+            downloaded=$(mktemp -d)/"$asset"
+            gh release download "$tag" --pattern "$asset" --output "$downloaded"
+            if ! cmp -s "$zip" "$downloaded"; then
+              echo "::error::The existing asset for $tag differs from the packaged commit."
+              exit 1
+            fi
+          elif [[ "$draft" == true ]]; then
+            gh release upload "$tag" "$zip"
+          else
+            echo "::error::Published release $tag is missing $asset."
+            exit 1
+          fi
+
+          if [[ "$draft" == true ]]; then
+            gh release edit "$tag" --draft=false
+          fi
