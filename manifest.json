@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spot Tab",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Find and manage tabs, work with tab groups, and launch sites from a keyboard-first palette.",
   "minimum_chrome_version": "104",
   "incognito": "split",
