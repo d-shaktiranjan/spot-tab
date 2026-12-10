@@ -1,6 +1,7 @@
 import { mountOverlay } from './overlay.js';
 import { defaultPreferences } from './preferences.js';
 import { manageSplit } from './split-view.js';
+import { runBatchTabAction } from './tab-actions.js';
 
 const palettePath = 'src/html/palette.html';
 const paletteUrl = chrome.runtime.getURL(palettePath);
@@ -11,6 +12,7 @@ const paletteActions = new Set([
   'palette-scroll',
   'palette-hard-reload',
   'palette-split-view',
+  'palette-batch-tabs',
 ]);
 const toolbarPreference = { alwaysTopRight: defaultPreferences.alwaysTopRight };
 let actionQueue = Promise.resolve();
@@ -155,6 +157,8 @@ async function runPaletteAction(message, launch) {
     case 'palette-hard-reload':
       await hardReload(targetTabId);
       break;
+    case 'palette-batch-tabs':
+      return runBatchTabAction(message.action, message.tabIds, launch.tabId);
     case 'palette-split-view': {
       const activate = targetTabId === launch.tabId;
       const windowId = activate ? launch.windowId : (await chrome.tabs.get(targetTabId)).windowId;
