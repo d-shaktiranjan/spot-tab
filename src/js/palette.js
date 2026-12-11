@@ -26,7 +26,7 @@ const batchCount = byId('batch-count');
 const batchActions = byId('batch-actions');
 const palette = document.querySelector('.palette');
 const privateWindow = chrome.extension.inIncognitoContext;
-const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
+const { tabId: sourceTabId, windowId: sourceWindowId, overlay, recentTabIds } = launch;
 // The tabGroups API exposes color names. The browser renders the selected color in its own theme.
 const groupColors = {
   grey: '#dadce0',
@@ -43,6 +43,7 @@ document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
+let previousTab;
 let groups = [];
 let visibleWindows = new Set();
 let keywords = defaultPreferences.keywords;
@@ -90,6 +91,32 @@ async function refresh() {
 
 function label(tab) {
   return tab.title || tab.url || 'Untitled tab';
+}
+
+function findPreviousTab() {
+  const candidates = new Map(
+    tabs
+      .filter((tab) => tab.windowId === sourceWindowId && tab.id !== sourceTabId)
+      .map((tab) => [tab.id, tab]),
+  );
+  for (const id of recentTabIds) {
+    if (candidates.has(id)) return candidates.get(id);
+  }
+
+  // On browsers that expose lastAccessed, include tabs visited before Spot Tab started.
+  let previous;
+  for (const tab of candidates.values()) {
+    if (tab.lastAccessed > (previous?.lastAccessed ?? 0)) previous = tab;
+  }
+  return previous;
+}
+
+function switchToPreviousTab() {
+  if (steps.length || !previousTab) return;
+  const { id: tabId } = previousTab;
+  return runResult(() =>
+    completeBrowserAction({ type: 'palette-switch-tab', tabId, sameWindow: true }),
+  );
 }
 
 function status(text = '') {
@@ -173,7 +200,7 @@ function filterRows(rows, query) {
 }
 
 function tabRows(query, makeRow) {
-  return findTabs(tabs, query).map((tab) => makeRow(tab));
+  return findTabs(tabs, query, previousTab?.id).map((tab) => makeRow(tab));
 }
 
 function settingsRow() {
@@ -920,6 +947,7 @@ function openDestination(action, groupId) {
 
 function render(index = 0) {
   const step = steps.at(-1);
+  previousTab = findPreviousTab();
   const mainSearch = step ? null : parseSearch(search.value);
   const choosingTabs = step?.kind === 'batch-tabs';
   const choosingAction = step?.kind === 'batch-actions';
@@ -953,7 +981,11 @@ function render(index = 0) {
       makeResultRow(
         entry,
         index,
-        sourceTabId,
+        entry.tab?.id === sourceTabId
+          ? 'Current'
+          : entry.tab && entry.tab.id === previousTab?.id
+            ? 'Prev'
+            : '',
         isBrave,
         groupTags?.get(entry.tab?.groupId),
         choosingTabs ? checkedTabs.has(entry.tab.id) : undefined,
@@ -986,17 +1018,22 @@ function select(index) {
   row.scrollIntoView({ block: 'nearest' });
 }
 
-async function activate(index) {
+function activate(index) {
   const entry = entries[index];
   if (busy || !entry || entry.disabled) return;
   if (stepKind() === 'batch-tabs') {
     toggleBatchTab(entry.tab.id, index);
     return;
   }
+  return runResult(entry.run);
+}
+
+async function runResult(run) {
+  if (busy) return;
   busy = true;
   status();
   try {
-    await entry.run();
+    await run();
   } catch (error) {
     status(error.message || 'Could not complete that action.');
   } finally {
@@ -1023,6 +1060,15 @@ document.addEventListener('keydown', (event) => {
     if (!batchFooter.hidden && !batchActions.disabled) controls.push(batchActions);
     const next = controls.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
     controls[(next + controls.length) % controls.length].focus();
+  } else if (
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    event.key === 'Enter'
+  ) {
+    event.preventDefault();
+    if (!event.repeat) switchToPreviousTab();
   } else if (
     event.key === 'Escape' ||
     (event.target === search && event.key === 'Backspace' && !search.value && steps.length)
@@ -1085,12 +1131,15 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (!busy) render(selected);
 });
 
-chrome.tabs.onRemoved.addListener((tabId) => {
+function removeCachedTab(tabId) {
   if (!tabs.some((tab) => tab.id === tabId)) return;
   tabs = tabs.filter((tab) => tab.id !== tabId);
   checkedTabs.delete(tabId);
   if (!busy) render(selected);
-});
+}
+
+chrome.tabs.onRemoved.addListener(removeCachedTab);
+chrome.tabs.onDetached.addListener(removeCachedTab);
 
 function cacheGroup(group) {
   if (!visibleWindows.has(group.windowId)) return;

@@ -1,7 +1,7 @@
 import { mountOverlay } from './overlay.js';
 import { defaultPreferences } from './preferences.js';
 import { manageSplit } from './split-view.js';
-import { runBatchTabAction } from './tab-actions.js';
+import { isPaletteTab, runBatchTabAction } from './tab-actions.js';
 
 const palettePath = 'src/html/palette.html';
 const paletteUrl = chrome.runtime.getURL(palettePath);
@@ -16,10 +16,30 @@ const paletteActions = new Set([
 ]);
 const toolbarPreference = { alwaysTopRight: defaultPreferences.alwaysTopRight };
 let actionQueue = Promise.resolve();
+let tabHistoryQueue = Promise.resolve();
 
 function queueAction(run) {
   actionQueue = actionQueue.catch(() => {}).then(run);
   actionQueue.catch((error) => console.error('Spot Tab action failed', error));
+}
+
+function updateTabHistory(windowId, update) {
+  const key = `recent-tabs:${windowId}`;
+  tabHistoryQueue = tabHistoryQueue
+    .then(async () => {
+      const { [key]: recent = [] } = await chrome.storage.session.get(key);
+      const next = update(recent);
+      if (next.length) await chrome.storage.session.set({ [key]: next });
+      else if (recent.length) await chrome.storage.session.remove(key);
+    })
+    .catch((error) => console.error('Spot Tab could not update tab history', error));
+}
+
+async function paletteLaunch(launch) {
+  await tabHistoryQueue;
+  const key = `recent-tabs:${launch.windowId}`;
+  const { [key]: recentTabIds = [] } = await chrome.storage.session.get(key);
+  return { ...launch, recentTabIds };
 }
 
 function launchPalette(tab) {
@@ -134,6 +154,12 @@ async function runPaletteAction(message, launch) {
   const targetTabId = message.targetTabId ?? launch.tabId;
   switch (message.type) {
     case 'palette-switch-tab': {
+      if (message.sameWindow) {
+        const target = await chrome.tabs.get(message.tabId);
+        if (target.windowId !== launch.windowId || isPaletteTab(target)) {
+          throw new Error('The previous tab is no longer available in this window.');
+        }
+      }
       const tab = await chrome.tabs.update(message.tabId, { active: true });
       await chrome.windows.update(tab.windowId, { focused: true });
       break;
@@ -183,7 +209,7 @@ async function paletteMessage(message, sender) {
         active: true,
         lastFocusedWindow: true,
       });
-      if (tab) return { tabId: tab.id, windowId: tab.windowId, overlay: false };
+      if (tab) return paletteLaunch({ tabId: tab.id, windowId: tab.windowId, overlay: false });
     }
     if (paletteActions.has(message.type)) {
       return runPaletteAction(message, { tabId: message.sourceTabId, windowId: message.windowId });
@@ -197,7 +223,7 @@ async function paletteMessage(message, sender) {
   const { [key]: launch } = await chrome.storage.session.get(key);
   if (!launch || sender.tab?.id !== launch.tabId || !sender.frameId) return;
 
-  if (message.type === 'palette-init') return launch;
+  if (message.type === 'palette-init') return paletteLaunch(launch);
   if (message.type === 'palette-size') {
     const { height, revision } = message;
     await chrome.tabs
@@ -231,9 +257,17 @@ async function forgetTab(tabId) {
     .map(([key]) => key);
   await chrome.storage.session.remove(keys);
 }
-chrome.tabs.onRemoved.addListener((tabId) => {
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  updateTabHistory(windowId, (recent) => [tabId, ...recent.filter((id) => id !== tabId)]);
+});
+chrome.tabs.onDetached.addListener((tabId, { oldWindowId }) => {
+  updateTabHistory(oldWindowId, (recent) => recent.filter((id) => id !== tabId));
+});
+chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
+  if (!isWindowClosing) updateTabHistory(windowId, (recent) => recent.filter((id) => id !== tabId));
   forgetTab(tabId).catch(() => {});
 });
+chrome.windows.onRemoved.addListener((windowId) => updateTabHistory(windowId, () => []));
 chrome.runtime.onStartup.addListener(updateDefaultPopup);
 chrome.runtime.onInstalled.addListener(updateDefaultPopup);
 chrome.storage.onChanged.addListener((changes, area) => {
