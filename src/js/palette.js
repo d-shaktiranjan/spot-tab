@@ -2,7 +2,13 @@ import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
 import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters } from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
-import { changeTabZoom, closeTabsFrom, isPaletteTab, moveTab } from './tab-actions.js';
+import {
+  batchTabActions,
+  changeTabZoom,
+  closeTabsFrom,
+  isPaletteTab,
+  moveTab,
+} from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
 if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
@@ -14,6 +20,10 @@ const results = byId('results');
 const resultsViewport = byId('results-viewport');
 const path = byId('path');
 const message = byId('message');
+const batchToggle = byId('batch-toggle');
+const batchFooter = byId('batch-footer');
+const batchCount = byId('batch-count');
+const batchActions = byId('batch-actions');
 const palette = document.querySelector('.palette');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
@@ -43,6 +53,7 @@ let busy = false;
 let sizeRevision = 0;
 let reportedHeight = 0;
 const steps = [];
+const checkedTabs = new Set();
 
 // The overlay frame gains focus after the page focuses it, so pass that focus to the search field.
 window.addEventListener('focus', () => {
@@ -115,13 +126,18 @@ function groupTitle(group) {
   return group.title || 'Unnamed group';
 }
 
+function stepKind() {
+  return steps.at(-1)?.kind;
+}
+
 function enterStep(
   title,
   placeholder,
   getRows,
-  { emptyText = 'No results', initialQuery = '' } = {},
+  { emptyText = 'No results', initialQuery = '', kind } = {},
 ) {
   steps.push({
+    kind,
     title,
     placeholder,
     getRows,
@@ -138,6 +154,7 @@ function enterStep(
 function back() {
   const previous = steps.pop();
   if (!previous) return dismiss();
+  if (previous.kind === 'batch-tabs') checkedTabs.clear();
   search.value = previous.previousQuery;
   status();
   render(previous.previousSelection);
@@ -200,6 +217,7 @@ function tabCommands(tabId) {
   const grouped = tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
   const noGroup = `${tabName} is not in a group`;
   const muted = Boolean(tab.mutedInfo?.muted);
+  const pinAction = tab.pinned ? batchTabActions.unpin : batchTabActions.pin;
   const isWebsite = /^https?:\/\//i.test(tab.url ?? '');
   const canScript = isWebsite || tab.url?.startsWith('file://');
   return [
@@ -210,6 +228,7 @@ function tabCommands(tabId) {
       () => dismissAfter(chrome.tabs.remove(tabId)),
       { destructive: true },
     ),
+    command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
     command(
       'Close other tabs',
       `Keep the ${tabName.toLowerCase()} and pinned tabs`,
@@ -395,8 +414,15 @@ function newTabRow(query) {
 }
 
 function paletteCommands() {
+  const hasPinnedTabs = tabs.some((tab) => tab.pinned);
   return [
     ...tabCommands(sourceTabId),
+    command(
+      'Unpin all tabs',
+      hasPinnedTabs ? 'Across all windows' : 'No pinned tabs',
+      unpinAllTabs,
+      { disabled: !hasPinnedTabs },
+    ),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
       openDestination({ url: 'chrome://downloads/' }),
@@ -431,7 +457,10 @@ function filterSuggestions(query) {
             prefix,
             `Find ${article} ${resultType}…`,
             (query) => currentRows({ scope, query }),
-            { emptyText: `No matching ${resultType}s` },
+            {
+              emptyText: `No matching ${resultType}s`,
+              kind: scope === 'tab' || scope === 'ref' ? 'tab-search' : undefined,
+            },
           ),
         { filterSuggestion: true },
       );
@@ -538,13 +567,114 @@ function tabActions(entry) {
   );
 }
 
-async function completeBrowserAction(message) {
+function startBatchSelection() {
+  const { scope, query } = parseSearch(search.value);
+  enterStep(
+    'Select tabs',
+    'Find tabs to select…',
+    (query) => tabRows(query, (tab) => ({ title: label(tab), description: getTabHost(tab), tab })),
+    {
+      kind: 'batch-tabs',
+      initialQuery: !scope || scope === 'tab' || scope === 'ref' ? query : '',
+      emptyText: 'No matching tabs',
+    },
+  );
+}
+
+function updateBatchSelection() {
+  batchCount.textContent = `${checkedTabs.size} selected`;
+  batchActions.disabled = checkedTabs.size === 0;
+  byId('result-status').textContent = `${entries.length} results, ${batchCount.textContent}`;
+}
+
+function toggleBatchTab(tabId, index) {
+  if (!checkedTabs.delete(tabId)) checkedTabs.add(tabId);
+  results.children[index].setAttribute('aria-selected', String(checkedTabs.has(tabId)));
+  updateBatchSelection();
+}
+
+function openBatchActions() {
+  if (busy || stepKind() !== 'batch-tabs' || !checkedTabs.size) return;
+  enterStep(
+    '',
+    'Find an action…',
+    (query) => {
+      const targets = tabs.filter((tab) => checkedTabs.has(tab.id));
+      const rows = Object.entries(batchTabActions)
+        .filter(([, { applies }]) => targets.some((tab) => !applies || applies(tab)))
+        .map(([action, { title, destructive }]) =>
+          command(title, '', () => applyBatchAction(action), { destructive }),
+        );
+      if (targets.length) {
+        const windowId = targets[0].windowId;
+        const unavailable = targets.some((tab) => tab.pinned || tab.windowId !== windowId);
+        rows.push(
+          command(
+            'Add to group',
+            unavailable ? 'Select unpinned tabs from one window' : '',
+            () => chooseGroupForTabs(() => [...checkedTabs], windowId, { batch: true }),
+            { disabled: unavailable, icon: '▤' },
+          ),
+        );
+      }
+      return filterRows(rows, query);
+    },
+    { kind: 'batch-actions', emptyText: 'No matching actions' },
+  );
+}
+
+async function applyBatchAction(action) {
+  const tabIds = [...checkedTabs];
+  const result = await sendBrowserAction({ type: 'palette-batch-tabs', action, tabIds });
+  if (!result.failedTabIds.length) {
+    await dismiss();
+    return;
+  }
+
+  const failed = new Set(result.failedTabIds);
+  for (const id of tabIds) {
+    if (!failed.has(id)) checkedTabs.delete(id);
+  }
+  render(selected);
+  const completed = tabIds.length - failed.size;
+  status(`Completed for ${completed} of ${tabIds.length} selected tabs.`);
+}
+
+async function unpinAllTabs() {
+  await refresh();
+  const tabIds = tabs.filter((tab) => tab.pinned).map((tab) => tab.id);
+  if (!tabIds.length) {
+    render(selected);
+    status('No pinned tabs.');
+    return;
+  }
+
+  const { failedTabIds } = await sendBrowserAction({
+    type: 'palette-batch-tabs',
+    action: 'unpin',
+    tabIds,
+  });
+  if (!failedTabIds.length) {
+    await dismiss();
+    return;
+  }
+
+  render(selected);
+  status(`Unpinned ${tabIds.length - failedTabIds.length} of ${tabIds.length} tabs.`);
+}
+
+async function sendBrowserAction(message) {
   const result = await chrome.runtime.sendMessage({
     ...message,
     sourceTabId,
     windowId: sourceWindowId,
   });
   if (!result?.ok) throw new Error(result?.error || 'Could not complete that action.');
+  return result;
+}
+
+async function completeBrowserAction(message) {
+  await sendBrowserAction(message);
   await dismiss();
 }
 
@@ -585,24 +715,38 @@ async function moveSelectedTab(tab, direction, toEdge = false) {
 
 function chooseGroupForTab({ id: tabId, windowId }) {
   const tabName = tabId === sourceTabId ? 'current tab' : 'referred tab';
+  chooseGroupForTabs(() => [tabId], windowId, { tabName });
+}
+
+function chooseGroupForTabs(getTabIds, windowId, { tabName, batch = false }) {
+  const targetName = batch ? 'selected tabs' : tabName;
+  const kind = batch ? 'batch-group' : undefined;
   enterStep(
-    `Add ${tabName} to group`,
+    `Add ${targetName} to group`,
     'Find a group…',
     (query) => {
-      const tab = tabs.find((tab) => tab.id === tabId);
-      if (!tab || tab.pinned) return [];
+      const ids = new Set(getTabIds());
+      const targets = tabs.filter((tab) => ids.has(tab.id));
+      if (!targets.length || targets.some((tab) => tab.pinned || tab.windowId !== windowId)) {
+        return [];
+      }
       const rows = groups
-        .filter((group) => group.windowId === windowId && group.id !== tab.groupId)
+        .filter(
+          (group) => group.windowId === windowId && targets.some((tab) => group.id !== tab.groupId),
+        )
         .map((group) =>
-          command(groupTitle(group), 'Tab’s window', () => groupTab(tabId, windowId, group.id), {
-            icon: '▤',
-          }),
+          command(
+            groupTitle(group),
+            batch ? '' : 'Tab’s window',
+            () => groupTabs(getTabIds(), windowId, group.id),
+            { icon: '▤', swatch: groupColors[group.color] },
+          ),
         );
       rows.push(
         command(
           'New group',
-          `Name a group for the ${tabName}`,
-          () => nameNewGroup(tabId, windowId),
+          `Name a group for the ${targetName}`,
+          () => nameNewGroup(getTabIds, windowId, kind),
           {
             icon: '+',
           },
@@ -610,46 +754,58 @@ function chooseGroupForTab({ id: tabId, windowId }) {
       );
       return filterRows(rows, query);
     },
-    { emptyText: `No matching groups for the ${tabName}` },
+    { emptyText: `No matching groups for the ${targetName}`, kind },
   );
 }
 
-async function groupTab(tabId, windowId, groupId) {
-  const tab = await chrome.tabs.get(tabId);
-  if (tab.pinned || tab.windowId !== windowId) throw new Error('The tab moved or is pinned.');
+async function getGroupableTabs(tabIds, windowId) {
+  const targets = await Promise.all(tabIds.map((id) => chrome.tabs.get(id)));
+  if (!targets.length || targets.some((tab) => tab.pinned || tab.windowId !== windowId)) {
+    throw new Error('Select unpinned tabs from one window.');
+  }
+  return targets;
+}
+
+async function groupTabs(tabIds, windowId, groupId) {
   if ((await chrome.tabGroups.get(groupId)).windowId !== windowId) {
     throw new Error('The selected group moved to another window.');
   }
-  await chrome.tabs.group({ tabIds: tabId, groupId });
+  const targets = await getGroupableTabs(tabIds, windowId);
+  const remainingIds = targets.filter((tab) => tab.groupId !== groupId).map((tab) => tab.id);
+  if (remainingIds.length) await chrome.tabs.group({ tabIds: remainingIds, groupId });
   await dismiss();
 }
 
-function nameNewGroup(tabId, windowId) {
+function nameNewGroup(getTabIds, windowId, kind) {
   let newGroupId;
-  enterStep('New group', 'Enter a group name…', (query) => {
-    const title = query.trim();
-    return [
-      command(
-        'Create group',
-        title || 'Enter a group name',
-        async () => {
-          const tab = await chrome.tabs.get(tabId);
-          if (tab.pinned || tab.windowId !== windowId)
-            throw new Error('The tab moved or is pinned.');
-          // If saving the name fails, retry it on the group this step already created.
-          if (newGroupId === undefined || tab.groupId !== newGroupId) {
-            newGroupId = await chrome.tabs.group({
-              tabIds: tabId,
-              createProperties: { windowId },
-            });
-          }
-          await chrome.tabGroups.update(newGroupId, { title });
-          await dismiss();
-        },
-        { disabled: !title, icon: '+' },
-      ),
-    ];
-  });
+  enterStep(
+    'New group',
+    'Enter a group name…',
+    (query) => {
+      const title = query.trim();
+      return [
+        command(
+          'Create group',
+          title || 'Enter a group name',
+          async () => {
+            const tabIds = getTabIds();
+            const targets = await getGroupableTabs(tabIds, windowId);
+            // If saving the name fails, retry it on the group this step already created.
+            if (newGroupId === undefined || targets.some((tab) => tab.groupId !== newGroupId)) {
+              newGroupId = await chrome.tabs.group({
+                tabIds,
+                createProperties: { windowId },
+              });
+            }
+            await chrome.tabGroups.update(newGroupId, { title });
+            await dismiss();
+          },
+          { disabled: !title, icon: '+' },
+        ),
+      ];
+    },
+    { kind },
+  );
 }
 
 async function getTabGroup(tabId) {
@@ -765,8 +921,22 @@ function openDestination(action, groupId) {
 function render(index = 0) {
   const step = steps.at(-1);
   const mainSearch = step ? null : parseSearch(search.value);
+  const choosingTabs = step?.kind === 'batch-tabs';
+  const choosingAction = step?.kind === 'batch-actions';
+  const batchBack = choosingAction || step?.kind === 'batch-group';
+  batchToggle.hidden =
+    !preferences.enableBatchActions ||
+    Boolean(step && !choosingTabs && !batchBack && step.kind !== 'tab-search');
+  batchToggle.textContent = choosingTabs ? 'Cancel' : batchBack ? 'Back' : 'Select';
+  batchToggle.setAttribute(
+    'aria-label',
+    choosingTabs ? 'Cancel tab selection' : batchBack ? 'Back' : 'Select tabs',
+  );
+  batchFooter.hidden = !choosingTabs;
+  if (choosingTabs) results.setAttribute('aria-multiselectable', 'true');
+  else results.removeAttribute('aria-multiselectable');
   path.hidden = !step;
-  path.textContent = step?.title ?? '';
+  path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? '');
   path.title = path.textContent;
   search.placeholder = step?.placeholder ?? mainPlaceholder;
   entries = step ? step.getRows(search.value) : currentRows(mainSearch);
@@ -780,7 +950,14 @@ function render(index = 0) {
     : null;
   results.replaceChildren(
     ...entries.map((entry, index) =>
-      makeResultRow(entry, index, sourceTabId, isBrave, groupTags?.get(entry.tab?.groupId)),
+      makeResultRow(
+        entry,
+        index,
+        sourceTabId,
+        isBrave,
+        groupTags?.get(entry.tab?.groupId),
+        choosingTabs ? checkedTabs.has(entry.tab.id) : undefined,
+      ),
     ),
   );
   resultsViewport.scrollTop = 0;
@@ -791,15 +968,20 @@ function render(index = 0) {
     const filter = searchFilters.find(({ scope }) => scope === mainSearch?.scope);
     status(step?.emptyText ?? (filter ? `No matching ${filter.resultType}s` : 'No results'));
   }
-  byId('result-status').textContent = `${entries.length} results`;
+  if (choosingTabs) updateBatchSelection();
+  else byId('result-status').textContent = `${entries.length} results`;
 }
 
 function select(index) {
   if (!entries.length) return;
-  results.children[selected]?.setAttribute('aria-selected', 'false');
+  const choosingTabs = stepKind() === 'batch-tabs';
+  const previous = results.children[selected];
+  previous?.classList.remove('active');
+  if (!choosingTabs) previous?.setAttribute('aria-selected', 'false');
   selected = (index + entries.length) % entries.length;
   const row = results.children[selected];
-  row.setAttribute('aria-selected', 'true');
+  row.classList.add('active');
+  if (!choosingTabs) row.setAttribute('aria-selected', 'true');
   search.setAttribute('aria-activedescendant', row.id);
   row.scrollIntoView({ block: 'nearest' });
 }
@@ -807,6 +989,10 @@ function select(index) {
 async function activate(index) {
   const entry = entries[index];
   if (busy || !entry || entry.disabled) return;
+  if (stepKind() === 'batch-tabs') {
+    toggleBatchTab(entry.tab.id, index);
+    return;
+  }
   busy = true;
   status();
   try {
@@ -822,11 +1008,29 @@ search.addEventListener('input', () => {
   status();
   render();
 });
+batchToggle.addEventListener('click', () => {
+  if (busy || !preferences.enableBatchActions) return;
+  if (stepKind()?.startsWith('batch-')) back();
+  else startBatchSelection();
+});
+batchActions.addEventListener('click', openBatchActions);
 document.addEventListener('keydown', (event) => {
   if (event.isComposing || busy) return;
   if (event.key === 'Tab') {
     event.preventDefault();
-    search.focus();
+    const controls = [search];
+    if (!batchToggle.hidden) controls.push(batchToggle);
+    if (!batchFooter.hidden && !batchActions.disabled) controls.push(batchActions);
+    const next = controls.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+    controls[(next + controls.length) % controls.length].focus();
+  } else if (
+    event.key === 'Escape' ||
+    (event.target === search && event.key === 'Backspace' && !search.value && steps.length)
+  ) {
+    event.preventDefault();
+    back();
+  } else if (event.target !== search) {
+    return;
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     select(selected + (event.key === 'ArrowDown' ? 1 : -1));
@@ -842,26 +1046,28 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
     if (event.repeat) return;
-    if (event.shiftKey) tabActions(entries[selected]);
+    if (event.shiftKey && stepKind() === 'batch-tabs') openBatchActions();
+    else if (event.shiftKey) tabActions(entries[selected]);
     else activate(selected);
-  } else if (
-    event.key === 'Escape' ||
-    (event.key === 'Backspace' && !search.value && steps.length)
-  ) {
-    event.preventDefault();
-    back();
   }
 });
 // Keep focus in the search field when the list or its scrollbar is clicked.
 resultsViewport.addEventListener('mousedown', (event) => event.preventDefault());
 results.addEventListener('click', (event) => {
   const row = event.target.closest('[data-index]');
-  if (row) activate(Number(row.dataset.index));
+  if (!row || busy) return;
+  const index = Number(row.dataset.index);
+  if (stepKind() === 'batch-tabs') {
+    search.focus();
+    select(index);
+  }
+  activate(index);
 });
 results.addEventListener('contextmenu', (event) => {
   const row = event.target.closest('[data-index]');
   if (row && !busy) {
     event.preventDefault();
+    if (stepKind() === 'batch-tabs') return;
     select(Number(row.dataset.index));
     tabActions(entries[selected]);
   }
@@ -882,6 +1088,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   if (!tabs.some((tab) => tab.id === tabId)) return;
   tabs = tabs.filter((tab) => tab.id !== tabId);
+  checkedTabs.delete(tabId);
   if (!busy) render(selected);
 });
 

@@ -24,9 +24,23 @@
           spellcheck="false"
         />
         <span id="tab-count" class="tab-count" hidden></span>
+        <button id="batch-toggle" class="batch-button" type="button" hidden>Select</button>
       </div>
       <div id="results-viewport" class="results-viewport">
         <div id="results" class="results" role="listbox" aria-label="Results"></div>
+      </div>
+      <div id="batch-footer" class="batch-footer" hidden>
+        <span id="batch-count"></span>
+        <button
+          id="batch-actions"
+          class="batch-button"
+          type="button"
+          aria-keyshortcuts="Shift+Enter"
+          title="Shift+Enter"
+          disabled
+        >
+          Actions
+        </button>
       </div>
       <p id="message" class="message" role="status" hidden></p>
       <span id="result-status" class="visually-hidden" role="status"></span>

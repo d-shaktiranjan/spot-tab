@@ -23,6 +23,78 @@ export function isPaletteTab(tab) {
   return (tab.pendingUrl || tab.url)?.startsWith(overlayUrlPrefix);
 }
 
+export const batchTabActions = {
+  reload: { title: 'Reload tabs', run: (tab) => chrome.tabs.reload(tab.id) },
+  duplicate: { title: 'Duplicate tabs', run: (tab) => chrome.tabs.duplicate(tab.id) },
+  mute: {
+    title: 'Mute tabs',
+    applies: (tab) => !tab.mutedInfo?.muted,
+    run: (tab) => chrome.tabs.update(tab.id, { muted: true }),
+  },
+  unmute: {
+    title: 'Unmute tabs',
+    applies: (tab) => Boolean(tab.mutedInfo?.muted),
+    run: (tab) => chrome.tabs.update(tab.id, { muted: false }),
+  },
+  pin: {
+    title: 'Pin tabs',
+    applies: (tab) => !tab.pinned,
+    run: (tab) => chrome.tabs.update(tab.id, { pinned: true }),
+  },
+  unpin: {
+    title: 'Unpin tabs',
+    applies: (tab) => tab.pinned,
+    run: (tab) => chrome.tabs.update(tab.id, { pinned: false }),
+  },
+  ungroup: {
+    title: 'Remove tabs from groups',
+    applies: (tab) => tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE,
+    run: (tab) => chrome.tabs.ungroup(tab.id),
+  },
+  close: {
+    title: 'Close tabs',
+    destructive: true,
+    run: (tab) => chrome.tabs.remove(tab.id),
+  },
+};
+
+export async function runBatchTabAction(action, tabIds, sourceTabId) {
+  if (
+    !Object.hasOwn(batchTabActions, action) ||
+    !Array.isArray(tabIds) ||
+    !tabIds.length ||
+    !tabIds.every((id) => Number.isInteger(id) && id >= 0)
+  ) {
+    throw new Error('Choose an action and at least one tab.');
+  }
+
+  const { applies, run } = batchTabActions[action];
+  const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
+  const windowIds = new Set(
+    windows
+      .filter((window) => window.incognito === chrome.extension.inIncognitoContext)
+      .map((window) => window.id),
+  );
+  const ids = new Set(tabIds);
+  // Reloading or closing the source tab can destroy the overlay.
+  if (ids.delete(sourceTabId)) ids.add(sourceTabId);
+
+  const failedTabIds = [];
+  for (const id of ids) {
+    try {
+      const tab = await chrome.tabs.get(id);
+      if (!windowIds.has(tab.windowId) || isPaletteTab(tab)) {
+        failedTabIds.push(id);
+      } else if (!applies || applies(tab)) {
+        await run(tab);
+      }
+    } catch {
+      failedTabIds.push(id);
+    }
+  }
+  return { ok: true, failedTabIds };
+}
+
 export async function changeTabZoom(tabId, direction) {
   let factor = 0;
   if (direction !== 0) {

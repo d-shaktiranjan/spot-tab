@@ -2,6 +2,7 @@ export const defaultPreferences = {
   alwaysTopRight: false,
   showTabCount: true,
   showGroupTag: false,
+  enableBatchActions: true,
   keywords: [
     { key: 'g', url: 'https://www.google.com/search?q={query}' },
     { key: 'yt', url: 'https://www.youtube.com/results?search_query={query}' },

@@ -13,12 +13,14 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 ## Use the palette
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
+- Choose **Select**, then click tabs or press **Enter** to mark them. Your selections stay checked as you search. Choose **Actions** or press **Shift Enter** to close, reload, duplicate, pin, mute, or group selected tabs. **Add to group** lets you choose an existing group or create a new one for unpinned tabs in the same window. Batch actions are on by default. Use **Enable batch tab actions** in Settings to change this.
 - Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act scroll top` for **Scroll to top**.
 - Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
 - Use `:gref` to pick an open tab group and see its group actions. Type `:gref work` to find a group by name. Select it to rename it, change its color, fold or unfold it, ungroup or close its tabs, or open a new tab in it.
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
 - Search `close` or `group` to manage the tab marked **Current**, the one that opened Spot Tab. **Close current tab** closes it immediately. **Close other tabs** and **Close tabs to the right** keep pinned tabs and stay within that window.
 - Search `move tab` to move the current tab one position left or right, or to the leftmost or rightmost position. Pinned tabs move within the pinned section, and grouped tabs move within their group.
+- Use **Pin tab** or **Unpin tab** for the current tab, or choose **Pin tabs** or **Unpin tabs** from **Actions** after selecting multiple tabs. Use **Unpin all tabs** to clear pinned tabs across windows in the current browsing context. Pinned tabs have a pin icon in the results.
 - Search `split` for native split-view actions on supported browsers. **Split** pairs the current tab with an eligible tab or a new one. **Replace** puts the selected tab in the current pane and keeps the displaced tab open. **Swap** reverses the panes, and **Unsplit** keeps both tabs open as separate tabs.
 - **Close left** and **Close right** close one pane and keep the other tab open. In stacked view, they target the top and bottom panes respectively. Use the browser’s split-view menu to switch between stacked and side-by-side layouts.
 - Search **History**, **Downloads**, or **New window** to open those browser views. Use **Print**, **Zoom in**, **Zoom out**, **Reset zoom**, **Duplicate**, or **Mute** / **Unmute** for the current tab.

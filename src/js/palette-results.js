@@ -48,7 +48,7 @@ function makeIcon(entry, isBrave) {
   return mark;
 }
 
-export function makeResultRow(entry, index, currentTabId, isBrave, groupTag) {
+export function makeResultRow(entry, index, currentTabId, isBrave, groupTag, checked) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
   if (entry.filterSuggestion) row.classList.add('filter-suggestion');
@@ -74,6 +74,14 @@ export function makeResultRow(entry, index, currentTabId, isBrave, groupTag) {
   hint.setAttribute('aria-hidden', 'true');
   if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave));
   row.append(text);
+  if (entry.tab?.pinned) {
+    const pin = document.createElement('span');
+    pin.className = 'result-pin';
+    pin.title = 'Pinned';
+    pin.setAttribute('role', 'img');
+    pin.setAttribute('aria-label', 'Pinned');
+    row.append(pin);
+  }
   if (groupTag) {
     const tag = document.createElement('span');
     tag.className = 'result-group';
@@ -88,6 +96,14 @@ export function makeResultRow(entry, index, currentTabId, isBrave, groupTag) {
     current.textContent = 'Current';
     row.append(current);
   }
-  row.append(hint);
+  if (checked === undefined) {
+    row.append(hint);
+  } else {
+    const check = document.createElement('span');
+    check.className = 'result-check';
+    check.setAttribute('aria-hidden', 'true');
+    row.setAttribute('aria-selected', String(checked));
+    row.append(check);
+  }
   return row;
 }
