@@ -111,14 +111,6 @@ function findPreviousTab() {
   return previous;
 }
 
-function switchToPreviousTab() {
-  if (steps.length || !previousTab) return;
-  const { id: tabId } = previousTab;
-  return runResult(() =>
-    completeBrowserAction({ type: 'palette-switch-tab', tabId, sameWindow: true }),
-  );
-}
-
 function status(text = '') {
   message.textContent = text;
   message.hidden = !text;
@@ -472,7 +464,7 @@ function filterSuggestions(query) {
   const input = query.toLowerCase();
   if (!input) return [];
 
-  return searchFilters
+  const suggestions = searchFilters
     .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
     .map(({ scope, prefix, description, resultType }) => {
       const article = resultType === 'action' ? 'an' : 'a';
@@ -492,6 +484,18 @@ function filterSuggestions(query) {
         { filterSuggestion: true },
       );
     });
+  if (':prev'.startsWith(input)) {
+    const tab = previousTab;
+    suggestions.push(
+      command(
+        ':prev',
+        tab ? `Switch to ${label(tab)}` : 'No previous tab in this window',
+        () => switchToPreviousTab(tab.id),
+        { filterSuggestion: true, disabled: !tab },
+      ),
+    );
+  }
+  return suggestions;
 }
 
 function referToTab(tab) {
@@ -730,6 +734,10 @@ async function changeZoom(tabId, direction) {
 
 function focusTab(tabId) {
   return completeBrowserAction({ type: 'palette-switch-tab', tabId });
+}
+
+function switchToPreviousTab(tabId) {
+  return completeBrowserAction({ type: 'palette-switch-tab', tabId, sameWindow: true });
 }
 
 async function moveSelectedTab(tab, direction, toEdge = false) {
@@ -1068,7 +1076,10 @@ document.addEventListener('keydown', (event) => {
     event.key === 'Enter'
   ) {
     event.preventDefault();
-    if (!event.repeat) switchToPreviousTab();
+    if (!event.repeat && !steps.length && previousTab) {
+      const { id } = previousTab;
+      runResult(() => switchToPreviousTab(id));
+    }
   } else if (
     event.key === 'Escape' ||
     (event.target === search && event.key === 'Backspace' && !search.value && steps.length)
