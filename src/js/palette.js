@@ -230,6 +230,12 @@ function tabCommands(tabId) {
     ),
     command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
     command(
+      'Copy clean URL',
+      tab.url ? 'Remove query parameters' : 'This tab has no URL yet',
+      () => dismissAfter(copyCleanUrl(tab.url)),
+      { disabled: !tab.url },
+    ),
+    command(
       'Close other tabs',
       `Keep the ${tabName.toLowerCase()} and pinned tabs`,
       () => dismissAfter(closeTabsFrom(tabId, tab.windowId, false)),
@@ -661,6 +667,27 @@ async function unpinAllTabs() {
 
   render(selected);
   status(`Unpinned ${tabIds.length - failedTabIds.length} of ${tabIds.length} tabs.`);
+}
+
+async function copyCleanUrl(rawUrl) {
+  const url = new URL(rawUrl);
+  url.search = '';
+
+  try {
+    await navigator.clipboard.writeText(url.href);
+  } catch {
+    // Some host pages block the Clipboard API inside the overlay.
+    const copy = (event) => {
+      event.clipboardData.setData('text/plain', url.href);
+      event.preventDefault();
+    };
+    document.addEventListener('copy', copy);
+    try {
+      if (!document.execCommand('copy')) throw new Error('Could not copy the URL.');
+    } finally {
+      document.removeEventListener('copy', copy);
+    }
+  }
 }
 
 async function sendBrowserAction(message) {
