@@ -14,7 +14,13 @@ The [source map in the README](README.md#contributing) shows where to find the l
 ## Check your changes
 
 With Node.js 24 and pnpm 11, run `pnpm install` once to install Husky and enable the pre-commit hook.
-Run `pnpm test` to check search and split-view behavior. The hook runs the same suite before each commit.
+Run `pnpm exec playwright install chromium --no-shell` after installation or a Playwright upgrade. On Linux, add `--with-deps` if Chromium needs system libraries.
+
+- `pnpm test` runs both suites before commits, on pull requests, and before publishing a release.
+- `pnpm test:unit` checks search, tab operations, split views, and background messages with simulated Chrome APIs. Node enforces 80% line and 85% branch coverage across modules loaded by these tests. This report excludes execution inside Chromium.
+- `pnpm test:browser` loads a temporary copy of the extension in a fresh Chromium profile. It grants the copy access to intercepted loopback pages so tests can open the overlay without a toolbar click. The tests never use your browser profile.
+
+Add regression tests for changed behavior. For browser-specific features, also check the following manually.
 
 - Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
 - For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.

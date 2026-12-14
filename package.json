@@ -4,10 +4,13 @@
   "packageManager": "pnpm@11.1.0",
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "pnpm test:unit && pnpm test:browser",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=85",
+    "test:browser": "node --test e2e/browser.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
-    "husky": "^9.1.7"
+    "husky": "^9.1.7",
+    "playwright": "^1.66.0"
   }
 }
