@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { changeTabZoom, closeDuplicateTabs, closeTabsFrom, moveTab, runBatchTabAction } from '../src/js/tab-actions.js';
+import {
+  changeTabZoom,
+  closeDuplicateTabs,
+  closeTabsFrom,
+  moveTab,
+  reopenClosedTab,
+  runBatchTabAction,
+} from '../src/js/tab-actions.js';
 
 const palette = new URL('../src/html/palette.html?token=test', import.meta.url).href;
 let tabs, calls;
@@ -88,6 +95,24 @@ test('invalid batch requests fail before any change', async () => {
   }
   await assert.rejects(runBatchTabAction('constructor', [1]), /Choose/);
   assert.deepEqual(calls, []);
+});
+
+test('reopen skips closed windows and restores only the newest individual tab', async () => {
+  chrome.sessions = {
+    getRecentlyClosed: async () => [
+      { window: { sessionId: 'window' } },
+      { tab: { sessionId: 'latest' } },
+      { tab: { sessionId: 'older' } },
+    ],
+    restore: async (id) => calls.push(id),
+  };
+  await reopenClosedTab();
+  assert.deepEqual(calls, ['latest']);
+});
+
+test('reopen reports when no individual tab can be restored', async () => {
+  chrome.sessions = { getRecentlyClosed: async () => [] };
+  await assert.rejects(reopenClosedTab(), /No recently closed tabs/);
 });
 
 test('duplicate cleanup favors pinned, active and target tabs, then the first copy', async () => {

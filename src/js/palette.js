@@ -9,6 +9,7 @@ import {
   closeTabsFrom,
   isPaletteTab,
   moveTab,
+  reopenClosedTab,
 } from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
@@ -454,6 +455,12 @@ function paletteCommands() {
   const hasPinnedTabs = tabs.some((tab) => tab.pinned);
   return [
     ...tabCommands(sourceTabId),
+    command(
+      'Reopen closed tab',
+      privateWindow ? 'Unavailable in private windows' : 'Restore the most recently closed tab',
+      () => dismissAfter(reopenClosedTab()),
+      { disabled: privateWindow },
+    ),
     command(
       'Unpin all tabs',
       hasPinnedTabs ? 'Across all windows' : 'No pinned tabs',

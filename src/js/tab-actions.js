@@ -118,6 +118,13 @@ async function getTabAndWindowTabs(tabId, windowId) {
   return { current, windowTabs };
 }
 
+export async function reopenClosedTab() {
+  const sessions = await chrome.sessions.getRecentlyClosed();
+  const recent = sessions.find((session) => session.tab?.sessionId);
+  if (!recent) throw new Error('No recently closed tabs to reopen.');
+  await chrome.sessions.restore(recent.tab.sessionId);
+}
+
 export async function closeDuplicateTabs(tabId, windowId) {
   const { windowTabs } = await getTabAndWindowTabs(tabId, windowId);
   const candidates = windowTabs.filter((tab) => tab.url && !tab.pendingUrl && !isPaletteTab(tab));
