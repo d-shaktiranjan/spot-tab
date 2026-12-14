@@ -204,6 +204,15 @@ describe('Tab actions', () => {
     assert.equal((await tabs()).length, 2);
   });
 
+  test('close duplicate tabs keeps the source and reopen restores the copy', async () => {
+    await fixture('Alpha');
+    await (await action('Close duplicate tabs')).done();
+    await waitForTabs((list) => list.length === 1);
+    assert.equal(page.isClosed(), false);
+    await action('Reopen closed tab');
+    await waitForTabs((list) => list.length === 2 && list.every((tab) => tab.url === page.url()));
+  });
+
   test('scroll commands move the underlying page', async () => {
     for (const title of ['Scroll to bottom', 'Scroll to top']) {
       const ui = await action(title);

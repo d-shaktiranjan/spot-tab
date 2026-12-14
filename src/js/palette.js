@@ -5,9 +5,11 @@ import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-vie
 import {
   batchTabActions,
   changeTabZoom,
+  closeDuplicateTabs,
   closeTabsFrom,
   isPaletteTab,
   moveTab,
+  reopenClosedTab,
 } from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
@@ -271,6 +273,12 @@ function tabCommands(tabId) {
       () => dismissAfter(closeTabsFrom(tabId, tab.windowId, true)),
       { destructive: true },
     ),
+    command(
+      'Close duplicate tabs',
+      'Match exact URLs in this window and keep active, selected and pinned tabs',
+      () => dismissAfter(closeDuplicateTabs(tabId, tab.windowId)),
+      { destructive: true },
+    ),
     command('Move tab left', tabName, () => moveSelectedTab(tab, -1), { icon: '←' }),
     command('Move tab right', tabName, () => moveSelectedTab(tab, 1), { icon: '→' }),
     command('Move tab to leftmost position', tabName, () => moveSelectedTab(tab, -1, true), {
@@ -447,6 +455,12 @@ function paletteCommands() {
   const hasPinnedTabs = tabs.some((tab) => tab.pinned);
   return [
     ...tabCommands(sourceTabId),
+    command(
+      'Reopen closed tab',
+      privateWindow ? 'Unavailable in private windows' : 'Restore the most recently closed tab',
+      () => dismissAfter(reopenClosedTab()),
+      { disabled: privateWindow },
+    ),
     command(
       'Unpin all tabs',
       hasPinnedTabs ? 'Across all windows' : 'No pinned tabs',

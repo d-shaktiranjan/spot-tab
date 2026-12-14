@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { changeTabZoom, closeTabsFrom, moveTab, runBatchTabAction } from '../src/js/tab-actions.js';
+import {
+  changeTabZoom,
+  closeDuplicateTabs,
+  closeTabsFrom,
+  moveTab,
+  reopenClosedTab,
+  runBatchTabAction,
+} from '../src/js/tab-actions.js';
 
 const palette = new URL('../src/html/palette.html?token=test', import.meta.url).href;
 let tabs, calls;
@@ -87,6 +94,42 @@ test('invalid batch requests fail before any change', async () => {
     await assert.rejects(runBatchTabAction('close', ids), /Choose/);
   }
   await assert.rejects(runBatchTabAction('constructor', [1]), /Choose/);
+  assert.deepEqual(calls, []);
+});
+
+test('reopen skips closed windows and restores only the newest individual tab', async () => {
+  chrome.sessions = {
+    getRecentlyClosed: async () => [
+      { window: { sessionId: 'window' } },
+      { tab: { sessionId: 'latest' } },
+      { tab: { sessionId: 'older' } },
+    ],
+    restore: async (id) => calls.push(id),
+  };
+  await reopenClosedTab();
+  assert.deepEqual(calls, ['latest']);
+});
+
+test('reopen reports when no individual tab can be restored', async () => {
+  chrome.sessions = { getRecentlyClosed: async () => [] };
+  await assert.rejects(reopenClosedTab(), /No recently closed tabs/);
+});
+
+test('duplicate cleanup favors pinned, active and target tabs, then the first copy', async () => {
+  const urls = ['a', 'a', 'a', 'b', 'b', 'c', 'c', 'd', 'd', 'd?q', 'd#part'];
+  tabs = urls.map((url, id) => ({ id, url, windowId: 7, pinned: id < 2, active: id === 4 }));
+  tabs.push({ id: 11, url: 'a', windowId: 8 });
+  await closeDuplicateTabs(6, 7);
+  assert.deepEqual(calls, [['remove', [2, 3, 5, 8]]]);
+});
+
+test('duplicate cleanup skips missing URLs, navigation and palette tabs', async () => {
+  tabs[0].url = tabs[1].url = palette;
+  tabs[2].url = tabs[3].url = 'a';
+  tabs[3].pendingUrl = 'b';
+  tabs.push({ id: 6, windowId: 7, url: palette });
+  await closeDuplicateTabs(2, 7);
+  await assert.rejects(closeDuplicateTabs(99, 7), /moved or closed/);
   assert.deepEqual(calls, []);
 });
 
