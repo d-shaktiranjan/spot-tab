@@ -1,7 +1,0 @@
-*
-!package.json
-!pnpm-lock.yaml
-!manifest.json
-!src/
-!test/
-!e2e/

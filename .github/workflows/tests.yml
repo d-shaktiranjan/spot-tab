@@ -23,5 +23,10 @@ jobs:
         with:
           ref: ${{ inputs.merge_sha || github.sha }}
           persist-credentials: false
-      - name: Run unit and Chromium tests in Docker
-        run: sh scripts/test-docker.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --with-deps chromium --no-shell
+      - run: pnpm test

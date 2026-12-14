@@ -13,7 +13,14 @@ The [source map in the README](README.md#contributing) shows where to find the l
 
 ## Check your changes
 
-Start Docker and use pnpm 11 from the repository root. The host only uses pnpm to launch Docker. The root `Dockerfile` installs the locked test dependencies and provides Chromium. You can skip `pnpm install` on the host.
+Use Node.js 24 and pnpm 11. From the repository root, install the locked dependencies and the Chromium build that matches Playwright. Repeat these steps after upgrading Playwright.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium --no-shell
+```
+
+On Linux, add `--with-deps` to the Playwright install command if Chromium needs system libraries. Run the full suite or either part separately.
 
 ```sh
 pnpm test          # Both suites
@@ -23,13 +30,9 @@ pnpm test:browser  # Chromium extension tests
 
 Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. This replaces any previous hooks path for the checkout. The hook skips tests when all staged paths are Markdown files (`.md`) or under `docs/`. Any other staged change triggers `pnpm test` against the working tree, including unstaged changes.
 
-GitHub Actions runs both suites through `sh scripts/test-docker.sh` for pull requests, merge groups and releases, including documentation-only changes.
-
-Docker builds the `spot-tab-tests` image from the current files and reuses cached layers when possible. Each suite runs in its own container. Docker removes that container on success or failure and keeps the image and build cache for subsequent runs.
+GitHub Actions runs `pnpm test` directly on the Ubuntu runner for pull requests, merge groups and releases, including documentation-only changes.
 
 Node enforces 80% line and 85% branch coverage across modules loaded by the unit tests. Browser tests use a fresh Chromium profile and a temporary copy of the extension with access to intercepted loopback pages. Browser execution is outside the Node coverage report.
-
-When upgrading Playwright, update the image tag and multi-platform digest in `Dockerfile` to match `pnpm-lock.yaml`.
 
 ### Manual checks
 
