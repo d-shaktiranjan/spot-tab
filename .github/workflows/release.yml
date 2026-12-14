@@ -12,7 +12,7 @@ on:
         type: string
 
 jobs:
-  release:
+  resolve:
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -20,11 +20,10 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
       pull-requests: read
-    concurrency:
-      group: publish-release-pr-${{ github.event.pull_request.number || inputs.pull_request }}
-      cancel-in-progress: false
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      merge_sha: ${{ steps.version.outputs.merge_sha }}
     defaults:
       run:
         shell: bash
@@ -65,8 +64,28 @@ jobs:
             exit 1
           fi
 
+  tests:
+    needs: resolve
+    if: needs.resolve.outputs.number != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+    with:
+      merge_sha: ${{ needs.resolve.outputs.merge_sha }}
+
+  release:
+    needs: [resolve, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release-pr-${{ github.event.pull_request.number || inputs.pull_request }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    steps:
       - name: Check out main
-        if: steps.version.outputs.number != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/main
@@ -74,32 +93,33 @@ jobs:
           persist-credentials: false
 
       - name: Package the merged commit
-        if: steps.version.outputs.number != ''
+        id: package
         env:
-          VERSION: ${{ steps.version.outputs.number }}
-          MERGE_SHA: ${{ steps.version.outputs.merge_sha }}
+          VERSION: ${{ needs.resolve.outputs.number }}
+          MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
         run: |
           if ! git merge-base --is-ancestor "$MERGE_SHA" HEAD; then
             echo '::error::The release commit is outside the history of main.'
             exit 1
           fi
 
-          mkdir -p dist
-          git archive --format=zip --output="dist/spot-tab-$VERSION.zip" "$MERGE_SHA" \
-            manifest.json src LICENSE README.md
-          unzip -tq "dist/spot-tab-$VERSION.zip"
+          zip=$(./build.sh "$MERGE_SHA")
+          if [[ "$zip" != "dist/spot-tab-$VERSION.zip" ]]; then
+            echo "::error::The manifest version must match release/$VERSION."
+            exit 1
+          fi
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
 
       - name: Publish the GitHub release
-        if: steps.version.outputs.number != ''
         env:
+          ZIP_PATH: ${{ steps.package.outputs.zip }}
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.number }}
-          MERGE_SHA: ${{ steps.version.outputs.merge_sha }}
+          VERSION: ${{ needs.resolve.outputs.number }}
+          MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
         run: |
           tag="v$VERSION"
-          asset="spot-tab-$VERSION.zip"
-          zip="dist/$asset"
+          asset=${ZIP_PATH##*/}
 
           tag_sha=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)
           if [[ -n "$tag_sha" && "$tag_sha" != "$MERGE_SHA" ]]; then
@@ -122,12 +142,12 @@ jobs:
           if jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' <<< "$release" > /dev/null; then
             downloaded=$(mktemp -d)/"$asset"
             gh release download "$tag" --pattern "$asset" --output "$downloaded"
-            if ! cmp -s "$zip" "$downloaded"; then
+            if ! cmp -s "$ZIP_PATH" "$downloaded"; then
               echo "::error::The existing asset for $tag differs from the packaged commit."
               exit 1
             fi
           elif [[ "$draft" == true ]]; then
-            gh release upload "$tag" "$zip"
+            gh release upload "$tag" "$ZIP_PATH"
           else
             echo "::error::Published release $tag is missing $asset."
             exit 1

@@ -13,9 +13,34 @@ The [source map in the README](README.md#contributing) shows where to find the l
 
 ## Check your changes
 
+Use Node.js 24 and pnpm 11. From the repository root, install the locked dependencies and the Chromium build that matches Playwright. Repeat these steps after upgrading Playwright.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium --no-shell
+```
+
+On Linux, add `--with-deps` to the Playwright install command if Chromium needs system libraries. Run the full suite or either part separately.
+
+```sh
+pnpm test          # Both suites
+pnpm test:unit     # Node tests and coverage
+pnpm test:browser  # Chromium extension tests
+```
+
+Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. This replaces any previous hooks path for the checkout. The hook skips tests when all staged paths are Markdown files (`.md`) or under `docs/`. Any other staged change triggers `pnpm test` against the working tree, including unstaged changes.
+
+GitHub Actions runs `pnpm test` directly on the Ubuntu runner for pull requests, merge groups and releases, including documentation-only changes.
+
+Node enforces 80% line and 85% branch coverage across modules loaded by the unit tests. Browser tests use a fresh Chromium profile and a temporary copy of the extension with access to intercepted loopback pages. Browser execution is outside the Node coverage report.
+
+### Manual checks
+
+Add regression tests for changed behavior. For browser-specific features, also check the following manually.
+
 - Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
 - For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.
-- Format supported files from the repository root with `npx prettier@3.10.2 --write .`. Use `npx prettier@3.10.2 --check .` to check formatting without changing files.
+- Format supported files from the repository root with `pnpm dlx prettier@3.10.2 --write .`. Use `pnpm dlx prettier@3.10.2 --check .` to check formatting without changing files.
 - Run `git diff --check` to catch whitespace issues.
 
 ## Open a pull request
