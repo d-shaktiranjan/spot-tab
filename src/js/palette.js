@@ -687,13 +687,38 @@ async function unpinAllTabs() {
 }
 
 async function addBookmark(tab) {
+  const tree = await chrome.bookmarks.getTree();
+  const folders = tree.flatMap(({ children }) => children ?? []);
+  const save = (parentId) => saveBookmark(tab, parentId);
+  const rows = [
+    command('Save bookmark', 'Other Bookmarks (default)', () => save(), { icon: '★' }),
+    ...bookmarkFolderRows(folders, save),
+  ];
+  enterStep('Add bookmark', 'Find a folder…', (query) => filterRows(rows, query), {
+    emptyText: 'No matching folders',
+  });
+}
+
+function bookmarkFolderRows(nodes, save, parentPath = '') {
+  return nodes.flatMap((node) => {
+    if (node.url || node.unmodifiable) return [];
+    const title = node.title || 'Untitled folder';
+    const path = [parentPath, title].filter(Boolean).join(' / ');
+    return [
+      command(title, parentPath, () => save(node.id), { icon: '▤' }),
+      ...bookmarkFolderRows(node.children ?? [], save, path),
+    ];
+  });
+}
+
+async function saveBookmark(tab, parentId) {
   const { url } = tab;
   const matches = await chrome.bookmarks.search({ url });
   if (matches.length) {
     status('This URL is already bookmarked.');
     return;
   }
-  await dismissAfter(chrome.bookmarks.create({ title: label(tab), url }));
+  await dismissAfter(chrome.bookmarks.create({ title: label(tab), url, parentId }));
 }
 
 function collectBookmarks(nodes, folder = '') {

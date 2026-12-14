@@ -7,7 +7,7 @@ Spot Tab is a keyboard-driven browser extension for finding and managing tabs. I
 ## What Spot Tab uses
 
 - **Open tabs.** Spot Tab reads open-tab titles, URLs, and browser-provided icons to show search results. It uses tab, window, and group information to carry out the commands you choose. Text typed to filter open tabs stays in the launcher.
-- **Bookmarks.** Spot Tab reads your browser bookmarks when you choose **Show bookmarks**. When you choose **Add bookmark**, it checks for the tab’s URL and saves the tab’s title and URL in your browser bookmarks. **Remove bookmark** deletes the chosen entry from your browser bookmarks. Spot Tab keeps no separate bookmark data.
+- **Bookmarks.** Spot Tab reads your browser bookmarks when you choose **Show bookmarks**. When you choose **Add bookmark**, it lists your bookmark folders, checks for the tab’s URL, and saves the tab’s title and URL in the folder you choose. **Remove bookmark** deletes the chosen entry from your browser bookmarks. Spot Tab keeps no separate bookmark data.
 - **Preferences.** Launcher settings and custom keyword templates are saved locally in the browser profile. Temporary launcher state, such as the ID of the tab that opened Spot Tab, is kept in browser session storage.
 - **Hard reload.** When you choose this command, Spot Tab clears the browser cache for the target website’s origin and reloads the selected tab. The command leaves cookies, history, and site storage intact.
 
