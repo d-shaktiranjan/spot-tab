@@ -41,6 +41,7 @@ export function mountOverlay(url) {
   let sizeRevision = 0;
   let shown = false;
   frame.title = 'Spot Tab';
+  frame.allow = 'clipboard-write';
   frame.referrerPolicy = 'no-referrer';
   frame.style.cssText =
     `width:min(620px,calc(100vw - 24px));height:${availableHeight};` +
