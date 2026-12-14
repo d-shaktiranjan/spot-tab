@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.1.0",
   "type": "module",
   "scripts": {
+    "build": "./build.sh",
     "test": "sh scripts/test-docker.sh",
     "test:unit": "sh scripts/test-docker.sh unit",
     "test:browser": "sh scripts/test-docker.sh browser"

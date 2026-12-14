@@ -93,6 +93,7 @@ jobs:
           persist-credentials: false
 
       - name: Package the merged commit
+        id: package
         env:
           VERSION: ${{ needs.resolve.outputs.number }}
           MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
@@ -102,21 +103,23 @@ jobs:
             exit 1
           fi
 
-          mkdir -p dist
-          git archive --format=zip --output="dist/spot-tab-$VERSION.zip" "$MERGE_SHA" \
-            manifest.json src LICENSE README.md
-          unzip -tq "dist/spot-tab-$VERSION.zip"
+          zip=$(./build.sh "$MERGE_SHA")
+          if [[ "$zip" != "dist/spot-tab-$VERSION.zip" ]]; then
+            echo "::error::The manifest version must match release/$VERSION."
+            exit 1
+          fi
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
 
       - name: Publish the GitHub release
         env:
+          ZIP_PATH: ${{ steps.package.outputs.zip }}
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.resolve.outputs.number }}
           MERGE_SHA: ${{ needs.resolve.outputs.merge_sha }}
         run: |
           tag="v$VERSION"
-          asset="spot-tab-$VERSION.zip"
-          zip="dist/$asset"
+          asset=${ZIP_PATH##*/}
 
           tag_sha=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)
           if [[ -n "$tag_sha" && "$tag_sha" != "$MERGE_SHA" ]]; then
@@ -139,12 +142,12 @@ jobs:
           if jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' <<< "$release" > /dev/null; then
             downloaded=$(mktemp -d)/"$asset"
             gh release download "$tag" --pattern "$asset" --output "$downloaded"
-            if ! cmp -s "$zip" "$downloaded"; then
+            if ! cmp -s "$ZIP_PATH" "$downloaded"; then
               echo "::error::The existing asset for $tag differs from the packaged commit."
               exit 1
             fi
           elif [[ "$draft" == true ]]; then
-            gh release upload "$tag" "$zip"
+            gh release upload "$tag" "$ZIP_PATH"
           else
             echo "::error::Published release $tag is missing $asset."
             exit 1
