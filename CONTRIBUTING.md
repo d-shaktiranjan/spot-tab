@@ -21,9 +21,11 @@ pnpm test:unit     # Node tests and coverage
 pnpm test:browser  # Chromium extension tests
 ```
 
-Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. This replaces any previous hooks path for the checkout. The hook runs `pnpm test` against the working tree, including unstaged changes. GitHub Actions calls the same Docker runner directly with `sh scripts/test-docker.sh` for pull requests, merge groups and releases.
+Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. This replaces any previous hooks path for the checkout. The hook skips tests when all staged paths are Markdown files (`.md`) or under `docs/`. Any other staged change triggers `pnpm test` against the working tree, including unstaged changes.
 
-Docker builds the `spot-tab-tests` image from the current files and reuses cached layers when possible. Each run starts a new container. Docker removes that container on success or failure and keeps the image and build cache for subsequent runs.
+GitHub Actions runs both suites through `sh scripts/test-docker.sh` for pull requests, merge groups and releases, including documentation-only changes.
+
+Docker builds the `spot-tab-tests` image from the current files and reuses cached layers when possible. Each suite runs in its own container. Docker removes that container on success or failure and keeps the image and build cache for subsequent runs.
 
 Node enforces 80% line and 85% branch coverage across modules loaded by the unit tests. Browser tests use a fresh Chromium profile and a temporary copy of the extension with access to intercepted loopback pages. Browser execution is outside the Node coverage report.
 

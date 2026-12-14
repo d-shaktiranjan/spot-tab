@@ -10,6 +10,3 @@ COPY manifest.json ./
 COPY src/ src/
 COPY test/ test/
 COPY e2e/ e2e/
-COPY scripts/run-tests.sh scripts/
-ENTRYPOINT ["sh", "scripts/run-tests.sh"]
-CMD ["all"]

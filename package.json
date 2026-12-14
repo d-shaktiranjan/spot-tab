@@ -6,8 +6,7 @@
   "scripts": {
     "test": "sh scripts/test-docker.sh",
     "test:unit": "sh scripts/test-docker.sh unit",
-    "test:browser": "sh scripts/test-docker.sh browser",
-    "test:docker": "sh scripts/test-docker.sh"
+    "test:browser": "sh scripts/test-docker.sh browser"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
