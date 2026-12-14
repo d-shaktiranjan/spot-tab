@@ -424,6 +424,7 @@ function paletteCommands() {
       unpinAllTabs,
       { disabled: !hasPinnedTabs },
     ),
+    command('Show bookmarks', 'Search and open saved bookmarks', showBookmarks, { icon: '★' }),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
       openDestination({ url: 'chrome://downloads/' }),
@@ -672,6 +673,36 @@ async function addBookmark(tab) {
     return;
   }
   await dismissAfter(chrome.bookmarks.create({ title: label(tab), url }));
+}
+
+function collectBookmarks(nodes, folder = '') {
+  return nodes.flatMap((node) => {
+    if (node.url) return [{ ...node, folder }];
+    const path = [folder, node.title].filter(Boolean).join(' / ');
+    return collectBookmarks(node.children ?? [], path);
+  });
+}
+
+function bookmarkDescription({ url, folder }) {
+  return folder ? `${folder} · ${url}` : url;
+}
+
+async function showBookmarks() {
+  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree());
+  const rows = bookmarks.map((bookmark) => {
+    const { title, url } = bookmark;
+    const bookmarklet = /^javascript:/i.test(url);
+    const description = bookmarkDescription(bookmark);
+    return command(
+      title || url,
+      bookmarklet ? `Bookmarklet · ${description}` : description,
+      () => openDestination({ url }),
+      { icon: '★', disabled: bookmarklet },
+    );
+  });
+  enterStep('Bookmarks', 'Find a bookmark…', (query) => filterRows(rows, query), {
+    emptyText: bookmarks.length ? 'No matching bookmarks' : 'No saved bookmarks',
+  });
 }
 
 async function sendBrowserAction(message) {
