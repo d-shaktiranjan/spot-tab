@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+
+- Select multiple tabs and press **Shift Enter** to close, reload, duplicate, pin, mute, or group them. Selections stay checked as you search.
+- Pin or unpin individual tabs, spot pinned tabs by their pin icon, or use **Unpin all tabs** across windows.
+- Type `:prev` and press **Enter** to switch to the previously active tab.
+- Search saved bookmarks, choose a folder when saving a bookmark, and remove individual bookmarks from the palette.
+- Use **Copy clean URL** to copy a tab’s URL without query parameters.
+- Close duplicate tabs in a window or reopen the most recently closed tab.
+
+### Changed
+
+- Spot Tab now requests the `bookmarks` and `sessions` permissions to manage bookmarks and reopen closed tabs.
+- Automated tests now run on pull requests and before publishing. The release workflow checks the manifest version against the release branch and supports manual recovery for missed releases.
+
 ## 1.3.0
 
 ### Added
