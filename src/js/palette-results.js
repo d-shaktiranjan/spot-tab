@@ -48,7 +48,7 @@ function makeIcon(entry, isBrave) {
   return mark;
 }
 
-export function makeResultRow(entry, index, currentTabId, isBrave, groupTag, checked) {
+export function makeResultRow(entry, index, tabStatus, isBrave, groupTag, checked) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
   if (entry.filterSuggestion) row.classList.add('filter-suggestion');
@@ -90,11 +90,11 @@ export function makeResultRow(entry, index, currentTabId, isBrave, groupTag, che
     if (groupTag.color) tag.style.setProperty('--group-color', groupTag.color);
     row.append(tag);
   }
-  if (entry.tab?.id === currentTabId) {
-    const current = document.createElement('span');
-    current.className = 'result-current';
-    current.textContent = 'Current';
-    row.append(current);
+  if (tabStatus) {
+    const tag = document.createElement('span');
+    tag.className = 'result-tab-status';
+    tag.textContent = tabStatus;
+    row.append(tag);
   }
   if (checked === undefined) {
     row.append(hint);
