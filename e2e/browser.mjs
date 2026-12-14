@@ -480,6 +480,83 @@ test('remove tab from group keeps both tabs open and the other member grouped', 
   assert.equal(list.find((t) => t.title === 'Beta').groupId, (await groups())[0].id);
 });
 
+describe('Copy clean URL', () => {
+  async function captureClipboard(frame, mode = 'write') {
+    const writes = [];
+    await page.exposeFunction('recordClipboardWrite', (method, text) => {
+      writes.push({ method, text });
+    });
+    // Exercise the palette without writing to the machine's clipboard.
+    await frame.evaluate((mode) => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          async writeText(text) {
+            if (mode !== 'write') throw new Error('Clipboard API blocked');
+            await globalThis.recordClipboardWrite('writeText', text);
+          },
+        },
+      });
+      document.execCommand = (command) => {
+        if (command !== 'copy' || mode !== 'fallback') return false;
+        const clipboardData = new DataTransfer();
+        const event = new ClipboardEvent('copy', { cancelable: true, clipboardData });
+        if (document.dispatchEvent(event)) return false;
+        void globalThis.recordClipboardWrite('copy', clipboardData.getData('text/plain'));
+        return true;
+      };
+    }, mode);
+    return writes;
+  }
+
+  for (const [label, input, expected] of [
+    [
+      'strips every query parameter and preserves the path and fragment',
+      '/Alpha%3Fpath?utm_source=test&tag=one&tag=two&empty=#section?highlight=1',
+      '/Alpha%3Fpath#section?highlight=1',
+    ],
+    ['copies an already clean URL unchanged', '/Alpha#section?keep=1', '/Alpha#section?keep=1'],
+  ]) {
+    test(label, async () => {
+      const original = new URL(input, page.url()).href;
+      const clean = new URL(expected, original).href;
+      await page.goto(original);
+      const { frame, search, choose, done } = await open();
+      const writes = await captureClipboard(frame);
+      await search.fill(':act Copy clean URL');
+      await choose('Copy clean URL');
+      await done();
+      assert.deepEqual(writes, [{ method: 'writeText', text: clean }]);
+      assert.equal(page.url(), original);
+    });
+  }
+
+  test('copies the referred tab through the fallback without switching tabs', async () => {
+    const beta = await fixture('Beta?ref=elsewhere#details');
+    const { frame, search, choose, done } = await open();
+    const writes = await captureClipboard(frame, 'fallback');
+    await search.fill(':ref Beta');
+    await choose('Beta');
+    await choose('Copy clean URL');
+    await done();
+    await waitForState(
+      async () => writes,
+      (list) => list.length > 0,
+    );
+    assert.deepEqual(writes, [{ method: 'copy', text: new URL('/Beta#details', beta.url()).href }]);
+    assert.equal((await tabs()).find((tab) => tab.active).url, page.url());
+    assert.match(beta.url(), /\/Beta\?ref=elsewhere#details$/);
+  });
+
+  test('reports clipboard failure and keeps the palette open', async () => {
+    const { frame, search, choose } = await open();
+    const writes = await captureClipboard(frame, 'blocked');
+    await search.fill(':act Copy clean URL');
+    await choose('Copy clean URL');
+    await frame.getByText('Could not copy the URL.', { exact: true }).waitFor();
+    assert.deepEqual(writes, []);
+  });
+});
+
 describe('bookmarks', () => {
   const bookmarksFor = (url) => worker.evaluate((url) => chrome.bookmarks.search({ url }), url);
 
