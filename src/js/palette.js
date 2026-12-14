@@ -5,6 +5,7 @@ import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-vie
 import {
   batchTabActions,
   changeTabZoom,
+  closeDuplicateTabs,
   closeTabsFrom,
   isPaletteTab,
   moveTab,
@@ -269,6 +270,12 @@ function tabCommands(tabId) {
       'Close tabs to the right',
       `From the ${tabName.toLowerCase()}`,
       () => dismissAfter(closeTabsFrom(tabId, tab.windowId, true)),
+      { destructive: true },
+    ),
+    command(
+      'Close duplicate tabs',
+      'Match exact URLs in this window and keep active, selected and pinned tabs',
+      () => dismissAfter(closeDuplicateTabs(tabId, tab.windowId)),
       { destructive: true },
     ),
     command('Move tab left', tabName, () => moveSelectedTab(tab, -1), { icon: '←' }),
