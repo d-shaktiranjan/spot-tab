@@ -1,12 +1,13 @@
 # Spot Tab privacy policy
 
-Last updated December 11, 2026.
+Last updated December 14, 2026.
 
 Spot Tab is a keyboard-driven browser extension for finding and managing tabs. It processes your tab information in the browser and has no backend, analytics, or advertising. All executable code is packaged with the extension.
 
 ## What Spot Tab uses
 
 - **Open tabs.** Spot Tab reads open-tab titles, URLs, and browser-provided icons to show search results. It uses tab, window, and group information to carry out the commands you choose. To identify the previous tab, it keeps the order of recently active tab IDs by window in browser session storage. Text typed to filter open tabs stays in the launcher.
+- **Bookmarks.** Spot Tab reads your browser bookmarks when you choose **Show bookmarks**. When you choose **Add bookmark**, it lists your bookmark folders, checks for the tab’s URL, and saves the tab’s title and URL in the folder you choose. **Remove bookmark** deletes the chosen entry from your browser bookmarks. Spot Tab keeps no separate bookmark data.
 - **Preferences.** Launcher settings and custom keyword templates are saved locally in the browser profile. Temporary launcher state, such as the ID of the tab that opened Spot Tab, is kept in browser session storage.
 - **Hard reload.** When you choose this command, Spot Tab clears the browser cache for the target website’s origin and reloads the selected tab. The command leaves cookies, history, and site storage intact.
 
@@ -23,6 +24,7 @@ You can change your preferences and remove custom keywords in Spot Tab settings.
 | Permission     | How Spot Tab uses it                                                            |
 | -------------- | ------------------------------------------------------------------------------- |
 | `activeTab`    | Gets temporary access to the active tab when you invoke the launcher.           |
+| `bookmarks`    | Lists, saves, or removes browser bookmarks when you choose a bookmark command.  |
 | `browsingData` | Clears the selected site’s browser cache when you choose **Hard reload**.       |
 | `favicon`      | Displays browser-provided icons for tab results.                                |
 | `scripting`    | Runs bundled code for the overlay, page scrolling, and the print dialog.        |

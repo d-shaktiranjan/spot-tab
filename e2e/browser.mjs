@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -478,4 +478,156 @@ test('remove tab from group keeps both tabs open and the other member grouped', 
   const list = await waitForTabs((list) => list.find((t) => t.title === 'Alpha')?.groupId === -1);
   assert.equal(list.length, 2);
   assert.equal(list.find((t) => t.title === 'Beta').groupId, (await groups())[0].id);
+});
+
+describe('bookmarks', () => {
+  const bookmarksFor = (url) => worker.evaluate((url) => chrome.bookmarks.search({ url }), url);
+
+  beforeEach(async () => {
+    // The launcher tests share a disposable Chromium profile.
+    await worker.evaluate(async () => {
+      const [root] = await chrome.bookmarks.getTree();
+      for (const folder of root.children) {
+        for (const entry of folder.children) await chrome.bookmarks.removeTree(entry.id);
+      }
+    });
+  });
+
+  test('shows empty and missing bookmark messages', async () => {
+    const { frame, search, choose } = await action('Show bookmarks');
+    await frame.getByText('No saved bookmarks', { exact: true }).waitFor();
+    await search.press('Escape');
+    await search.fill(':act Remove bookmark');
+    await choose('Remove bookmark');
+    await frame.getByText('No bookmark for this URL.', { exact: true }).waitFor();
+  });
+
+  test('saves to the default folder and prevents duplicate URLs', async () => {
+    const url = page.url() + '?view=full';
+    await page.goto(url);
+    const add = await action('Add bookmark');
+    await add.frame.getByText('Save bookmark', { exact: true }).waitFor();
+    assert.deepEqual(await bookmarksFor(url), []);
+    await add.search.press('Enter');
+    await add.done();
+    const saved = await bookmarksFor(url);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Alpha');
+    const [folder] = await worker.evaluate((id) => chrome.bookmarks.get(id), saved[0].parentId);
+    assert.equal(folder.folderType, 'other');
+
+    const duplicate = await action('Add bookmark');
+    await duplicate.choose('Save bookmark');
+    await duplicate.frame.getByText('This URL is already bookmarked.', { exact: true }).waitFor();
+    assert.deepEqual(
+      (await bookmarksFor(url)).map(({ id }) => id),
+      [saved[0].id],
+    );
+  });
+
+  test('saves a referred tab in the chosen nested folder', async () => {
+    const beta = await fixture('Beta');
+    const targetId = await worker.evaluate(async () => {
+      const work = await chrome.bookmarks.create({ title: 'Work' });
+      const personal = await chrome.bookmarks.create({ title: 'Personal' });
+      await chrome.bookmarks.create({ title: 'Reading', parentId: personal.id });
+      const target = await chrome.bookmarks.create({ title: 'Reading', parentId: work.id });
+      return target.id;
+    });
+    const { frame, search, choose, done } = await open();
+    await search.fill(':ref Beta');
+    await choose('Beta');
+    await choose('Add bookmark');
+    await frame.getByPlaceholder('Find a folder…').waitFor();
+    await search.fill('work reading');
+    assert.deepEqual(await frame.locator('.result-title').allTextContents(), ['Reading']);
+    await choose('Reading');
+    await done();
+    const saved = await bookmarksFor(beta.url());
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Beta');
+    assert.equal(saved[0].parentId, targetId);
+    assert.deepEqual(await bookmarksFor(page.url()), []);
+    assert.equal((await tabs()).find((tab) => tab.active).url, page.url());
+  });
+
+  test('finds saved bookmarks by title, URL or folder and opens the result', async () => {
+    const url = 'http://127.0.0.1/Destination?view=saved';
+    await worker.evaluate(async (url) => {
+      const folder = await chrome.bookmarks.create({ title: 'Reference' });
+      await chrome.bookmarks.create({ title: 'Saved guide', url, parentId: folder.id });
+    }, url);
+    const { frame, search, choose } = await action('Show bookmarks');
+    await frame.getByText('Saved guide', { exact: true }).waitFor();
+    for (const query of ['saved guide', 'destination?view', 'reference']) {
+      await search.fill(query);
+      assert.deepEqual(await frame.locator('.result-title').allTextContents(), ['Saved guide']);
+    }
+    await search.fill('missing');
+    await frame.getByText('No matching bookmarks', { exact: true }).waitFor();
+    await search.fill('reference');
+    const opened = context.waitForEvent('page');
+    await choose('Saved guide');
+    await (await opened).waitForURL(url);
+    assert.equal(await page.title(), 'Alpha');
+  });
+
+  test('removes a referred tab’s single exact match and keeps other bookmarks', async () => {
+    const beta = await fixture('Beta');
+    const sourceUrl = page.url();
+    const targetUrl = beta.url();
+    const variantUrl = targetUrl + '?view=saved';
+    await worker.evaluate(
+      async (urls) => {
+        for (const url of urls) await chrome.bookmarks.create({ title: 'Saved page', url });
+      },
+      [sourceUrl, targetUrl, variantUrl],
+    );
+    const { search, choose, done } = await open();
+    await search.fill(':ref Beta');
+    await choose('Beta');
+    await choose('Remove bookmark');
+    await done();
+    assert.deepEqual(await bookmarksFor(targetUrl), []);
+    assert.equal((await bookmarksFor(sourceUrl)).length, 1);
+    assert.equal((await bookmarksFor(variantUrl)).length, 1);
+    assert.equal((await tabs()).find((tab) => tab.active).url, sourceUrl);
+  });
+
+  test('removes only the chosen duplicate, then removes the other from its action menu', async () => {
+    const url = page.url();
+    const { work, personal } = await worker.evaluate(async (url) => {
+      const workFolder = await chrome.bookmarks.create({ title: 'Work' });
+      const personalFolder = await chrome.bookmarks.create({ title: 'Personal' });
+      const work = await chrome.bookmarks.create({
+        title: 'Saved page',
+        url,
+        parentId: workFolder.id,
+      });
+      const personal = await chrome.bookmarks.create({
+        title: 'Saved page',
+        url,
+        parentId: personalFolder.id,
+      });
+      return { work, personal };
+    }, url);
+    const remove = await action('Remove bookmark');
+    await remove.frame.getByPlaceholder('Choose a bookmark to remove…').waitFor();
+    assert.equal((await bookmarksFor(url)).length, 2);
+    await remove.search.fill('work');
+    await remove.choose(work.title);
+    await remove.done();
+    assert.deepEqual(
+      (await bookmarksFor(url)).map(({ id }) => id),
+      [personal.id],
+    );
+
+    const show = await action('Show bookmarks');
+    await show.frame.getByText(personal.title, { exact: true }).waitFor();
+    await show.search.press('Shift+Enter');
+    await show.choose('Remove bookmark');
+    await show.done();
+    assert.deepEqual(await bookmarksFor(url), []);
+    assert.equal(await page.title(), 'Alpha');
+  });
 });
