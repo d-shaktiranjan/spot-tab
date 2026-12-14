@@ -29,16 +29,28 @@ export function getTabHost(tab) {
   }
 }
 
-export function findTabs(tabs, input) {
+export function findTabs(tabs, input, previousTabId) {
   const terms = input.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return tabs;
 
-  return tabs.filter((tab) => {
+  const previousTerms = terms.filter((term) => term === 'prev' || term === 'previous');
+  const matches = tabs.filter((tab) => {
     const title = (tab.title || '').toLowerCase();
     const host = getTabHost(tab).toLowerCase();
     const url = (tab.url || '').toLowerCase();
-    return terms.every((term) => title.includes(term) || host.includes(term) || url.includes(term));
+    return terms.every(
+      (term) =>
+        (tab.id === previousTabId && previousTerms.includes(term)) ||
+        title.includes(term) ||
+        host.includes(term) ||
+        url.includes(term),
+    );
   });
+  if (previousTerms.length && previousTabId !== undefined) {
+    const index = matches.findIndex((tab) => tab.id === previousTabId);
+    if (index > 0) matches.unshift(...matches.splice(index, 1));
+  }
+  return matches;
 }
 
 export function webUrl(template, query = '') {
