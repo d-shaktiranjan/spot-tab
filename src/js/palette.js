@@ -229,6 +229,7 @@ function tabCommands(tabId) {
       { destructive: true },
     ),
     command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
+    command('Add bookmark', tabName, () => addBookmark(tab), { disabled: !tab.url }),
     command(
       'Close other tabs',
       `Keep the ${tabName.toLowerCase()} and pinned tabs`,
@@ -661,6 +662,16 @@ async function unpinAllTabs() {
 
   render(selected);
   status(`Unpinned ${tabIds.length - failedTabIds.length} of ${tabIds.length} tabs.`);
+}
+
+async function addBookmark(tab) {
+  const { url } = tab;
+  const matches = await chrome.bookmarks.search({ url });
+  if (matches.length) {
+    status('This URL is already bookmarked.');
+    return;
+  }
+  await dismissAfter(chrome.bookmarks.create({ title: label(tab), url }));
 }
 
 async function sendBrowserAction(message) {

@@ -1,12 +1,13 @@
 # Spot Tab privacy policy
 
-Last updated December 9, 2026.
+Last updated December 14, 2026.
 
 Spot Tab is a keyboard-driven browser extension for finding and managing tabs. It processes your tab information in the browser and has no backend, analytics, or advertising. All executable code is packaged with the extension.
 
 ## What Spot Tab uses
 
 - **Open tabs.** Spot Tab reads open-tab titles, URLs, and browser-provided icons to show search results. It uses tab, window, and group information to carry out the commands you choose. Text typed to filter open tabs stays in the launcher.
+- **Bookmarks.** When you choose **Add bookmark**, Spot Tab checks for the tab’s URL in your browser bookmarks and saves the tab’s title and URL there. Spot Tab keeps no separate bookmark data.
 - **Preferences.** Launcher settings and custom keyword templates are saved locally in the browser profile. Temporary launcher state, such as the ID of the tab that opened Spot Tab, is kept in browser session storage.
 - **Hard reload.** When you choose this command, Spot Tab clears the browser cache for the target website’s origin and reloads the selected tab. The command leaves cookies, history, and site storage intact.
 
@@ -23,6 +24,7 @@ You can change your preferences and remove custom keywords in Spot Tab settings.
 | Permission     | How Spot Tab uses it                                                            |
 | -------------- | ------------------------------------------------------------------------------- |
 | `activeTab`    | Gets temporary access to the active tab when you invoke the launcher.           |
+| `bookmarks`    | Checks for an existing bookmark and saves a bookmark when you choose to add it. |
 | `browsingData` | Clears the selected site’s browser cache when you choose **Hard reload**.       |
 | `favicon`      | Displays browser-provided icons for tab results.                                |
 | `scripting`    | Runs bundled code for the overlay, page scrolling, and the print dialog.        |

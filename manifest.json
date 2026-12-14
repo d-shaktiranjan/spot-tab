@@ -13,6 +13,7 @@
     "tabGroups",
     "activeTab",
     "scripting",
+    "bookmarks",
     "browsingData"
   ],
   "optional_host_permissions": ["http://*/*", "https://*/*", "file:///*"],
