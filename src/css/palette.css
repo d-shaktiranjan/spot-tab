@@ -352,7 +352,7 @@ button:focus-visible,
   content: '';
   transform: rotate(35deg);
 }
-.result-current,
+.result-tab-status,
 .result-group {
   flex: none;
   padding: 1px 5px;

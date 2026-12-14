@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# Check both sides of renames so moving code into docs still runs tests.
+if git diff --cached --quiet --no-renames -- . ':(exclude,icase)*.md' ':(exclude)docs/' &&
+  ! git diff --cached --quiet; then
+  echo "Only documentation staged. Skipping tests."
+  exit 0
+fi
+
+exec pnpm test

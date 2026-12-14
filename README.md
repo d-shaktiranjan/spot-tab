@@ -57,15 +57,22 @@ Merge a pull request from this repository’s `release/x.x.x` branch into `main`
 
 To recover a missed release, open **Actions → Publish release → Run workflow**, select `main`, and enter the merged pull request number.
 
-Build the upload ZIP from the repository root. The command packages the committed files at `HEAD`. For a tagged release, replace `HEAD` with the release tag.
+### Build the upload ZIP
+
+From the repository root, run the following with Git, `jq`, and `unzip` installed.
 
 ```sh
-mkdir -p dist &&
-  git archive --format=zip --output=dist/spot-tab.zip HEAD \
-    manifest.json src LICENSE README.md
+./build.sh          # Latest commit (HEAD)
+./build.sh main     # A specific branch, tag, or commit
 ```
 
-Upload `dist/spot-tab.zip`. The archive contains `manifest.json` at its root, the extension files, and the license and asset credit. The screenshots and promotional tiles in `banners/` are for the store listing.
+With pnpm installed, you can also run `pnpm build` or `pnpm build main`.
+
+The script reads the version from the selected commit’s `manifest.json`, verifies the ZIP, and prints its path. For version `1.3.0`, upload `dist/spot-tab-1.3.0.zip` to the Chrome Web Store. Commit your changes first. Staged and unstaged edits are excluded.
+
+The release workflow runs the same script on the tested merge commit. Publishing stops if the manifest version differs from the `release/x.x.x` branch version.
+
+The archive contains `manifest.json` at its root, `src/`, `LICENSE`, and `README.md` with the asset credit. The screenshots and promotional tiles in `banners/` are for the store listing.
 
 Use the [privacy policy and permission inventory](PRIVACY.md) to fill in the listing’s Privacy practices section, and enter the public URL of the policy in the dashboard. See the [Chrome Web Store privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
 

@@ -40,10 +40,23 @@
           <strong>Current</strong> badge marks the tab that opened the palette. Tab actions target
           that tab by default. Use <a href="#filters"><code>:ref</code></a> to choose another tab.
         </p>
+        <p>
+          The <strong>Prev</strong> badge marks the most recently active tab still open in this
+          window. Open Spot Tab again after switching to go back to the tab you just left.
+        </p>
         <dl class="about-list">
           <div>
             <dt>Open Spot Tab</dt>
             <dd><kbd>⌘ Shift P</kbd> on Mac or <kbd>Ctrl Shift P</kbd> on Windows and Linux</dd>
+          </div>
+          <div>
+            <dt>Switch to the previous tab</dt>
+            <dd>
+              Type <code>:prev</code> and press <kbd>Enter</kbd> to switch directly. You can also
+              search for <code>prev</code> or <code>previous</code> and select the tab marked
+              <strong>Prev</strong>, or press <kbd>Alt Enter</kbd> (<kbd>⌥ Enter</kbd> on Mac) from
+              the main palette.
+            </dd>
           </div>
           <div>
             <dt>Move through results</dt>
@@ -55,7 +68,9 @@
           </div>
           <div>
             <dt>Open a result’s action menu</dt>
-            <dd>Press <kbd>Shift Enter</kbd> on a tab or launch result, or right-click it.</dd>
+            <dd>
+              Press <kbd>Shift Enter</kbd> on a tab, launch result, or bookmark, or right-click it.
+            </dd>
           </div>
           <div>
             <dt>Move between palette controls</dt>
@@ -76,8 +91,8 @@
       <section class="page-section" id="filters">
         <h2>Search filters</h2>
         <p>
-          Type <code>:</code> to see the filters. Select one for a dedicated search, or type the
-          prefix followed by a space and your search term.
+          Type <code>:</code> to see the filters and the <code>:prev</code> command. Select a filter
+          for a dedicated search, or type the prefix followed by a space and your search term.
         </p>
         <dl class="about-list about-filters">
           <div>
@@ -128,6 +143,21 @@
             </dd>
           </div>
           <div>
+            <dt>Add bookmark</dt>
+            <dd>
+              Choose <strong>Save bookmark</strong> to use Other Bookmarks, or search for and select
+              another folder. Use <code>:ref</code> to bookmark another tab. If the URL is already
+              saved, Spot Tab shows a message.
+            </dd>
+          </div>
+          <div>
+            <dt>Remove bookmark</dt>
+            <dd>
+              Removes the bookmark for the current tab’s URL. Use <code>:ref</code> to act on
+              another tab. If several entries can be removed, choose the one you want to delete.
+            </dd>
+          </div>
+          <div>
             <dt>Close current tab / Close tab</dt>
             <dd>Closes the current tab or the tab you selected with <code>:ref</code>.</dd>
           </div>
@@ -150,16 +180,16 @@
             </dd>
           </div>
           <div>
+            <dt>Duplicate / Mute / Unmute</dt>
+            <dd>Opens a copy of the target tab, or turns its audio off or back on.</dd>
+          </div>
+          <div>
             <dt>Pin tab / Unpin tab / Unpin all tabs</dt>
             <dd>
               Pins or unpins the target tab. Pinned tabs have a pin icon in the results.
               <strong>Unpin all tabs</strong> unpins tabs across windows in the current browsing
               context.
             </dd>
-          </div>
-          <div>
-            <dt>Duplicate / Mute / Unmute</dt>
-            <dd>Opens a copy of the target tab, or turns its audio off or back on.</dd>
           </div>
           <div>
             <dt>Scroll to top / Scroll to bottom</dt>
@@ -192,25 +222,14 @@
         <p>
           Choose <strong>Select</strong>, then click tabs or press <kbd>Enter</kbd> to mark them.
           Your selections stay checked as you search. Choose <strong>Actions</strong> or press
-          <kbd>Shift Enter</kbd> to see what you can do with the selected tabs.
+          <kbd>Shift Enter</kbd> to close, reload, duplicate, pin, unpin, mute, or unmute the
+          selected tabs.
         </p>
-        <dl class="about-list">
-          <div>
-            <dt>Close, reload, or duplicate tabs</dt>
-            <dd>Closes, reloads, or opens a copy of each selected tab.</dd>
-          </div>
-          <div>
-            <dt>Pin, unpin, mute, or unmute tabs</dt>
-            <dd>Changes the pin or audio setting for the selected tabs.</dd>
-          </div>
-          <div>
-            <dt>Add to group / Remove tabs from groups</dt>
-            <dd>
-              Select unpinned tabs from one window to add them to an existing group or create a new
-              one. Removing tabs from groups keeps them open.
-            </dd>
-          </div>
-        </dl>
+        <p>
+          Use <strong>Add to group</strong> to move selected unpinned tabs from the same window into
+          an existing group or a new one. <strong>Remove tabs from groups</strong> keeps the
+          selected tabs open.
+        </p>
         <p>
           Batch actions are on by default. To hide <strong>Select</strong>, turn off
           <strong>Enable batch tab actions</strong> in
@@ -322,6 +341,14 @@
           <div>
             <dt>History / Downloads / New window</dt>
             <dd>Opens browser history, downloads, or a new browser window.</dd>
+          </div>
+          <div>
+            <dt>Show bookmarks</dt>
+            <dd>
+              Searches your browser bookmarks by title, URL, or folder. Select a bookmark to open it
+              in a new tab. To remove a saved entry, press <kbd>Shift Enter</kbd> or right-click it
+              and choose <strong>Remove bookmark</strong>.
+            </dd>
           </div>
           <div>
             <dt>Spot Tab settings / About Spot Tab</dt>

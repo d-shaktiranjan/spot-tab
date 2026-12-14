@@ -26,7 +26,7 @@ const batchCount = byId('batch-count');
 const batchActions = byId('batch-actions');
 const palette = document.querySelector('.palette');
 const privateWindow = chrome.extension.inIncognitoContext;
-const { tabId: sourceTabId, windowId: sourceWindowId, overlay } = launch;
+const { tabId: sourceTabId, windowId: sourceWindowId, overlay, recentTabIds } = launch;
 // The tabGroups API exposes color names. The browser renders the selected color in its own theme.
 const groupColors = {
   grey: '#dadce0',
@@ -43,6 +43,7 @@ document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
 
 let tabs = [];
+let previousTab;
 let groups = [];
 let visibleWindows = new Set();
 let keywords = defaultPreferences.keywords;
@@ -90,6 +91,24 @@ async function refresh() {
 
 function label(tab) {
   return tab.title || tab.url || 'Untitled tab';
+}
+
+function findPreviousTab() {
+  const candidates = new Map(
+    tabs
+      .filter((tab) => tab.windowId === sourceWindowId && tab.id !== sourceTabId)
+      .map((tab) => [tab.id, tab]),
+  );
+  for (const id of recentTabIds) {
+    if (candidates.has(id)) return candidates.get(id);
+  }
+
+  // On browsers that expose lastAccessed, include tabs visited before Spot Tab started.
+  let previous;
+  for (const tab of candidates.values()) {
+    if (tab.lastAccessed > (previous?.lastAccessed ?? 0)) previous = tab;
+  }
+  return previous;
 }
 
 function status(text = '') {
@@ -173,7 +192,7 @@ function filterRows(rows, query) {
 }
 
 function tabRows(query, makeRow) {
-  return findTabs(tabs, query).map((tab) => makeRow(tab));
+  return findTabs(tabs, query, previousTab?.id).map((tab) => makeRow(tab));
 }
 
 function settingsRow() {
@@ -229,6 +248,11 @@ function tabCommands(tabId) {
       { destructive: true },
     ),
     command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
+    command('Add bookmark', tabName, () => addBookmark(tab), { disabled: !tab.url }),
+    command('Remove bookmark', tabName, () => removeTabBookmark(tab), {
+      disabled: !tab.url,
+      destructive: true,
+    }),
     command(
       'Copy clean URL',
       tab.url ? 'Remove query parameters' : 'This tab has no URL yet',
@@ -429,6 +453,7 @@ function paletteCommands() {
       unpinAllTabs,
       { disabled: !hasPinnedTabs },
     ),
+    command('Show bookmarks', 'Search and open saved bookmarks', showBookmarks, { icon: '★' }),
     command('History', 'Open browser history', () => openDestination({ url: 'chrome://history/' })),
     command('Downloads', 'Open browser downloads', () =>
       openDestination({ url: 'chrome://downloads/' }),
@@ -451,7 +476,7 @@ function filterSuggestions(query) {
   const input = query.toLowerCase();
   if (!input) return [];
 
-  return searchFilters
+  const suggestions = searchFilters
     .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
     .map(({ scope, prefix, description, resultType }) => {
       const article = resultType === 'action' ? 'an' : 'a';
@@ -471,6 +496,18 @@ function filterSuggestions(query) {
         { filterSuggestion: true },
       );
     });
+  if (':prev'.startsWith(input)) {
+    const tab = previousTab;
+    suggestions.push(
+      command(
+        ':prev',
+        tab ? `Switch to ${label(tab)}` : 'No previous tab in this window',
+        () => switchToPreviousTab(tab.id),
+        { filterSuggestion: true, disabled: !tab },
+      ),
+    );
+  }
+  return suggestions;
 }
 
 function referToTab(tab) {
@@ -545,6 +582,23 @@ function currentRows({ scope, query }) {
 }
 
 function tabActions(entry) {
+  if (entry?.bookmark) {
+    const { bookmark } = entry;
+    enterStep(bookmark.title || bookmark.url, 'Find an action…', (query) =>
+      filterRows(
+        [
+          command(
+            'Remove bookmark',
+            bookmark.unmodifiable ? 'Managed by your browser' : bookmarkDescription(bookmark),
+            () => removeBookmark(bookmark),
+            { disabled: Boolean(bookmark.unmodifiable), destructive: true },
+          ),
+        ],
+        query,
+      ),
+    );
+    return;
+  }
   if (!entry?.tab && !entry?.action) return;
   if (entry.action) {
     const { action } = entry;
@@ -690,6 +744,103 @@ async function copyCleanUrl(rawUrl) {
   }
 }
 
+async function addBookmark(tab) {
+  const tree = await chrome.bookmarks.getTree();
+  const folders = tree.flatMap(({ children }) => children ?? []);
+  const save = (parentId) => saveBookmark(tab, parentId);
+  const rows = [
+    command('Save bookmark', 'Other Bookmarks (default)', () => save(), { icon: '★' }),
+    ...bookmarkFolderRows(folders, save),
+  ];
+  enterStep('Add bookmark', 'Find a folder…', (query) => filterRows(rows, query), {
+    emptyText: 'No matching folders',
+  });
+}
+
+function bookmarkFolderRows(nodes, save, parentPath = '') {
+  return nodes.flatMap((node) => {
+    if (node.url || node.unmodifiable) return [];
+    const title = node.title || 'Untitled folder';
+    const path = [parentPath, title].filter(Boolean).join(' / ');
+    return [
+      command(title, parentPath, () => save(node.id), { icon: '▤' }),
+      ...bookmarkFolderRows(node.children ?? [], save, path),
+    ];
+  });
+}
+
+async function saveBookmark(tab, parentId) {
+  const { url } = tab;
+  const matches = await chrome.bookmarks.search({ url });
+  if (matches.length) {
+    status('This URL is already bookmarked.');
+    return;
+  }
+  await dismissAfter(chrome.bookmarks.create({ title: label(tab), url, parentId }));
+}
+
+function collectBookmarks(nodes, folder = '') {
+  return nodes.flatMap((node) => {
+    if (node.url) return [{ ...node, folder }];
+    const path = [folder, node.title].filter(Boolean).join(' / ');
+    return collectBookmarks(node.children ?? [], path);
+  });
+}
+
+function bookmarkDescription({ url, folder }) {
+  return folder ? `${folder} · ${url}` : url;
+}
+
+async function showBookmarks() {
+  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree());
+  const rows = bookmarks.map((bookmark) => {
+    const { title, url } = bookmark;
+    const bookmarklet = /^javascript:/i.test(url);
+    const description = bookmarkDescription(bookmark);
+    return command(
+      title || url,
+      bookmarklet ? `Bookmarklet · ${description}` : description,
+      () => openDestination({ url }),
+      { bookmark, icon: '★', disabled: bookmarklet },
+    );
+  });
+  enterStep('Bookmarks', 'Find a bookmark…', (query) => filterRows(rows, query), {
+    emptyText: bookmarks.length ? 'No matching bookmarks' : 'No saved bookmarks',
+  });
+}
+
+async function removeTabBookmark(tab) {
+  const matches = await chrome.bookmarks.search({ url: tab.url });
+  const editable = matches.filter((bookmark) => !bookmark.unmodifiable);
+  if (!editable.length) {
+    status(
+      matches.length ? 'This bookmark is managed by your browser.' : 'No bookmark for this URL.',
+    );
+    return;
+  }
+  if (editable.length === 1) return removeBookmark(editable[0]);
+
+  const ids = new Set(editable.map(({ id }) => id));
+  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree()).filter(
+    ({ id, url, unmodifiable }) => ids.has(id) && url === tab.url && !unmodifiable,
+  );
+  const rows = bookmarks.map((bookmark) =>
+    command(
+      bookmark.title || bookmark.url,
+      bookmarkDescription(bookmark),
+      () => removeBookmark(bookmark),
+      { destructive: true },
+    ),
+  );
+  enterStep('Remove bookmark', 'Choose a bookmark to remove…', (query) => filterRows(rows, query), {
+    emptyText: 'No matching bookmarks',
+  });
+}
+
+function removeBookmark(bookmark) {
+  return dismissAfter(chrome.bookmarks.remove(bookmark.id));
+}
+
 async function sendBrowserAction(message) {
   const result = await chrome.runtime.sendMessage({
     ...message,
@@ -730,6 +881,10 @@ async function changeZoom(tabId, direction) {
 
 function focusTab(tabId) {
   return completeBrowserAction({ type: 'palette-switch-tab', tabId });
+}
+
+function switchToPreviousTab(tabId) {
+  return completeBrowserAction({ type: 'palette-switch-tab', tabId, sameWindow: true });
 }
 
 async function moveSelectedTab(tab, direction, toEdge = false) {
@@ -947,6 +1102,7 @@ function openDestination(action, groupId) {
 
 function render(index = 0) {
   const step = steps.at(-1);
+  previousTab = findPreviousTab();
   const mainSearch = step ? null : parseSearch(search.value);
   const choosingTabs = step?.kind === 'batch-tabs';
   const choosingAction = step?.kind === 'batch-actions';
@@ -980,7 +1136,11 @@ function render(index = 0) {
       makeResultRow(
         entry,
         index,
-        sourceTabId,
+        entry.tab?.id === sourceTabId
+          ? 'Current'
+          : entry.tab && entry.tab.id === previousTab?.id
+            ? 'Prev'
+            : '',
         isBrave,
         groupTags?.get(entry.tab?.groupId),
         choosingTabs ? checkedTabs.has(entry.tab.id) : undefined,
@@ -1013,17 +1173,22 @@ function select(index) {
   row.scrollIntoView({ block: 'nearest' });
 }
 
-async function activate(index) {
+function activate(index) {
   const entry = entries[index];
   if (busy || !entry || entry.disabled) return;
   if (stepKind() === 'batch-tabs') {
     toggleBatchTab(entry.tab.id, index);
     return;
   }
+  return runResult(entry.run);
+}
+
+async function runResult(run) {
+  if (busy) return;
   busy = true;
   status();
   try {
-    await entry.run();
+    await run();
   } catch (error) {
     status(error.message || 'Could not complete that action.');
   } finally {
@@ -1050,6 +1215,18 @@ document.addEventListener('keydown', (event) => {
     if (!batchFooter.hidden && !batchActions.disabled) controls.push(batchActions);
     const next = controls.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
     controls[(next + controls.length) % controls.length].focus();
+  } else if (
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    event.key === 'Enter'
+  ) {
+    event.preventDefault();
+    if (!event.repeat && !steps.length && previousTab) {
+      const { id } = previousTab;
+      runResult(() => switchToPreviousTab(id));
+    }
   } else if (
     event.key === 'Escape' ||
     (event.target === search && event.key === 'Backspace' && !search.value && steps.length)
@@ -1112,12 +1289,15 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (!busy) render(selected);
 });
 
-chrome.tabs.onRemoved.addListener((tabId) => {
+function removeCachedTab(tabId) {
   if (!tabs.some((tab) => tab.id === tabId)) return;
   tabs = tabs.filter((tab) => tab.id !== tabId);
   checkedTabs.delete(tabId);
   if (!busy) render(selected);
-});
+}
+
+chrome.tabs.onRemoved.addListener(removeCachedTab);
+chrome.tabs.onDetached.addListener(removeCachedTab);
 
 function cacheGroup(group) {
   if (!visibleWindows.has(group.windowId)) return;
