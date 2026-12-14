@@ -23,6 +23,7 @@
         <a href="#getting-started">Getting started</a>
         <a href="#filters">Filters</a>
         <a href="#tabs">Tab actions</a>
+        <a href="#batch">Batch actions</a>
         <a href="#groups">Group actions</a>
         <a href="#split-view">Split view</a>
         <a href="#browser">Browser and settings</a>
@@ -52,8 +53,9 @@
             <dt>Switch to the previous tab</dt>
             <dd>
               Type <code>:prev</code> and press <kbd>Enter</kbd> to switch directly. You can also
-              search for <code>prev</code> and select the tab marked <strong>Prev</strong>, or press
-              <kbd>Alt Enter</kbd> (<kbd>⌥ Enter</kbd> on Mac) from the main palette.
+              search for <code>prev</code> or <code>previous</code> and select the tab marked
+              <strong>Prev</strong>, or press <kbd>Alt Enter</kbd> (<kbd>⌥ Enter</kbd> on Mac) from
+              the main palette.
             </dd>
           </div>
           <div>
@@ -66,7 +68,15 @@
           </div>
           <div>
             <dt>Open a result’s action menu</dt>
-            <dd>Press <kbd>Shift Enter</kbd> on a tab or launch result, or right-click it.</dd>
+            <dd>
+              Press <kbd>Shift Enter</kbd> on a tab, launch result, or bookmark, or right-click it.
+            </dd>
+          </div>
+          <div>
+            <dt>Move between palette controls</dt>
+            <dd>
+              Press <kbd>Tab</kbd> or <kbd>Shift Tab</kbd> to move between search and buttons.
+            </dd>
           </div>
           <div>
             <dt>Go back or close the palette</dt>
@@ -128,7 +138,8 @@
             <dt>Add bookmark</dt>
             <dd>
               Choose <strong>Save bookmark</strong> to use Other Bookmarks, or search for and select
-              another folder. Use <code>:ref</code> to bookmark another tab.
+              another folder. Use <code>:ref</code> to bookmark another tab. If the URL is already
+              saved, Spot Tab shows a message.
             </dd>
           </div>
           <div>
@@ -165,6 +176,14 @@
             <dd>Opens a copy of the target tab, or turns its audio off or back on.</dd>
           </div>
           <div>
+            <dt>Pin tab / Unpin tab / Unpin all tabs</dt>
+            <dd>
+              Pins or unpins the target tab. Pinned tabs have a pin icon in the results.
+              <strong>Unpin all tabs</strong> unpins tabs across windows in the current browsing
+              context.
+            </dd>
+          </div>
+          <div>
             <dt>Scroll to top / Scroll to bottom</dt>
             <dd>Jumps to the top or bottom of the page.</dd>
           </div>
@@ -187,6 +206,26 @@
         <p>
           Print, scroll, and hard reload are unavailable on protected browser pages such as New Tab.
           Printing or scrolling on a tab selected with <code>:ref</code> may ask for site access.
+        </p>
+      </section>
+
+      <section class="page-section" id="batch">
+        <h2>Batch tab actions</h2>
+        <p>
+          Choose <strong>Select</strong>, then click tabs or press <kbd>Enter</kbd> to mark them.
+          Your selections stay checked as you search. Choose <strong>Actions</strong> or press
+          <kbd>Shift Enter</kbd> to close, reload, duplicate, pin, unpin, mute, or unmute the
+          selected tabs.
+        </p>
+        <p>
+          Use <strong>Add to group</strong> to move selected unpinned tabs from the same window into
+          an existing group or a new one. <strong>Remove tabs from groups</strong> keeps the
+          selected tabs open.
+        </p>
+        <p>
+          Batch actions are on by default. To hide <strong>Select</strong>, turn off
+          <strong>Enable batch tab actions</strong> in
+          <a href="settings.html#appearance">Spot Tab settings</a>.
         </p>
       </section>
 
