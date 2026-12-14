@@ -13,7 +13,8 @@ The [source map in the README](README.md#contributing) shows where to find the l
 
 ## Check your changes
 
-Run `pnpm test` with Node.js 24 to check search and split-view behavior.
+With Node.js 24 and pnpm 11, run `pnpm install` once to install Husky and enable the pre-commit hook.
+Run `pnpm test` to check search and split-view behavior. The hook runs the same suite before each commit.
 
 - Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
 - For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.
