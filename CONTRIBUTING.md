@@ -13,20 +13,21 @@ The [source map in the README](README.md#contributing) shows where to find the l
 
 ## Check your changes
 
-With Node.js 24 and pnpm 11, run `pnpm install` once to install Husky and enable the pre-commit hook.
-Run `pnpm exec playwright install chromium --no-shell` after installation or a Playwright upgrade. On Linux, add `--with-deps` if Chromium needs system libraries.
+Start Docker and use pnpm 11 from the repository root. The host only uses pnpm to launch Docker. The root `Dockerfile` installs the locked test dependencies and provides Chromium. You can skip `pnpm install` on the host.
 
-- `pnpm test` runs both suites natively. Husky uses this command before each commit, so you can commit with Docker stopped.
-- `pnpm test:unit` checks search, tab operations, split views, and background messages with simulated Chrome APIs. Node enforces 80% line and 85% branch coverage across modules loaded by these tests. This report excludes execution inside Chromium.
-- `pnpm test:browser` loads a temporary copy of the extension in a fresh Chromium profile. It grants the copy access to intercepted loopback pages so tests can open the overlay without a toolbar click. The tests never use your browser profile.
+```sh
+pnpm test          # Both suites
+pnpm test:unit     # Node tests and coverage
+pnpm test:browser  # Chromium extension tests
+```
 
-### Reproduce CI with Docker
+Enable the tracked pre-commit hook once per clone with `git config --local core.hooksPath .githooks`. This replaces any previous hooks path for the checkout. The hook runs `pnpm test` against the working tree, including unstaged changes. GitHub Actions calls the same Docker runner directly with `sh scripts/test-docker.sh` for pull requests, merge groups and releases.
 
-GitHub Actions runs both suites in Docker for pull requests, merge groups, and releases. To reproduce the check locally, start Docker and run `pnpm test:docker` from the repository root. You can also run `sh scripts/test-docker.sh` with only Docker and a POSIX shell installed.
+Docker builds the `spot-tab-tests` image from the current files and reuses cached layers when possible. Each run starts a new container. Docker removes that container on success or failure and keeps the image and build cache for subsequent runs.
 
-The first build downloads the Playwright image and installs the locked dependencies. Later builds reuse those layers until the image or dependency files change. The container runs against a copy of the working tree and is removed on exit. No host browser installation is needed for this command.
+Node enforces 80% line and 85% branch coverage across modules loaded by the unit tests. Browser tests use a fresh Chromium profile and a temporary copy of the extension with access to intercepted loopback pages. Browser execution is outside the Node coverage report.
 
-When upgrading Playwright, update the image tag and multi-platform digest in `Dockerfile.test` to match the version in `pnpm-lock.yaml`. Run both `pnpm test` and `pnpm test:docker` to verify the upgrade.
+When upgrading Playwright, update the image tag and multi-platform digest in `Dockerfile` to match `pnpm-lock.yaml`.
 
 ### Manual checks
 

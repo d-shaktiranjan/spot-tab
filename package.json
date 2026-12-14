@@ -4,14 +4,12 @@
   "packageManager": "pnpm@11.1.0",
   "type": "module",
   "scripts": {
-    "test": "pnpm test:unit && pnpm test:browser",
-    "test:unit": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=85",
-    "test:browser": "node --test e2e/browser.mjs",
-    "test:docker": "sh scripts/test-docker.sh",
-    "prepare": "husky"
+    "test": "sh scripts/test-docker.sh",
+    "test:unit": "sh scripts/test-docker.sh unit",
+    "test:browser": "sh scripts/test-docker.sh browser",
+    "test:docker": "sh scripts/test-docker.sh"
   },
   "devDependencies": {
-    "husky": "^9.1.7",
     "playwright": "^1.66.0"
   }
 }

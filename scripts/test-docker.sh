@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/.."
 
-docker build --file Dockerfile.test --tag spot-tab-tests .
-docker run --rm --init --shm-size=1g spot-tab-tests
+docker build --tag spot-tab-tests .
+exec docker run --rm --init --shm-size=1g spot-tab-tests "$@"
