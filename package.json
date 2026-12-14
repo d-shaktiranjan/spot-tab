@@ -7,6 +7,7 @@
     "test": "pnpm test:unit && pnpm test:browser",
     "test:unit": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=85",
     "test:browser": "node --test e2e/browser.mjs",
+    "test:docker": "sh scripts/test-docker.sh",
     "prepare": "husky"
   },
   "devDependencies": {
