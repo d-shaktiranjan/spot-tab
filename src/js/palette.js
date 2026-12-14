@@ -230,6 +230,10 @@ function tabCommands(tabId) {
     ),
     command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
     command('Add bookmark', tabName, () => addBookmark(tab), { disabled: !tab.url }),
+    command('Remove bookmark', tabName, () => removeTabBookmark(tab), {
+      disabled: !tab.url,
+      destructive: true,
+    }),
     command(
       'Close other tabs',
       `Keep the ${tabName.toLowerCase()} and pinned tabs`,
@@ -541,6 +545,23 @@ function currentRows({ scope, query }) {
 }
 
 function tabActions(entry) {
+  if (entry?.bookmark) {
+    const { bookmark } = entry;
+    enterStep(bookmark.title || bookmark.url, 'Find an action…', (query) =>
+      filterRows(
+        [
+          command(
+            'Remove bookmark',
+            bookmark.unmodifiable ? 'Managed by your browser' : bookmarkDescription(bookmark),
+            () => removeBookmark(bookmark),
+            { disabled: Boolean(bookmark.unmodifiable), destructive: true },
+          ),
+        ],
+        query,
+      ),
+    );
+    return;
+  }
   if (!entry?.tab && !entry?.action) return;
   if (entry.action) {
     const { action } = entry;
@@ -697,12 +718,44 @@ async function showBookmarks() {
       title || url,
       bookmarklet ? `Bookmarklet · ${description}` : description,
       () => openDestination({ url }),
-      { icon: '★', disabled: bookmarklet },
+      { bookmark, icon: '★', disabled: bookmarklet },
     );
   });
   enterStep('Bookmarks', 'Find a bookmark…', (query) => filterRows(rows, query), {
     emptyText: bookmarks.length ? 'No matching bookmarks' : 'No saved bookmarks',
   });
+}
+
+async function removeTabBookmark(tab) {
+  const matches = await chrome.bookmarks.search({ url: tab.url });
+  const editable = matches.filter((bookmark) => !bookmark.unmodifiable);
+  if (!editable.length) {
+    status(
+      matches.length ? 'This bookmark is managed by your browser.' : 'No bookmark for this URL.',
+    );
+    return;
+  }
+  if (editable.length === 1) return removeBookmark(editable[0]);
+
+  const ids = new Set(editable.map(({ id }) => id));
+  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree()).filter(
+    ({ id, url, unmodifiable }) => ids.has(id) && url === tab.url && !unmodifiable,
+  );
+  const rows = bookmarks.map((bookmark) =>
+    command(
+      bookmark.title || bookmark.url,
+      bookmarkDescription(bookmark),
+      () => removeBookmark(bookmark),
+      { destructive: true },
+    ),
+  );
+  enterStep('Remove bookmark', 'Choose a bookmark to remove…', (query) => filterRows(rows, query), {
+    emptyText: 'No matching bookmarks',
+  });
+}
+
+function removeBookmark(bookmark) {
+  return dismissAfter(chrome.bookmarks.remove(bookmark.id));
 }
 
 async function sendBrowserAction(message) {
