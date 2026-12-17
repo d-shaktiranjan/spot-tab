@@ -16,9 +16,19 @@ before(async () => {
   // copy gets fixture access and a way to invoke the same launcher directly.
   manifest.host_permissions = ['http://127.0.0.1/*'];
   await writeFile(join(extension, 'manifest.json'), JSON.stringify(manifest));
+  await writeFile(
+    join(extension, 'CHANGELOG.md'),
+    `# Changelog\n\n## ${manifest.version}\n\n### Added\n\n- Try **Keyboard shortcuts**.\n\n## 0.0.0\n\n### Added\n\n- An earlier release.\n`,
+  );
   await appendFile(
     join(extension, 'src/js/background.js'),
-    '\nglobalThis.openForTest = openPalette;\n',
+    `
+globalThis.openForTest = openPalette;
+globalThis.installForTest = (details) => {
+  handleInstalled(details);
+  return actionQueue;
+};
+`,
   );
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -278,7 +288,10 @@ describe('Batch tab actions', () => {
     await frame.locator('#batch-actions').press('Enter');
     await choose('Add to group');
     await search.fill(' Wor ');
-    assert.deepEqual(await frame.locator('.result-title').allTextContents(), ['Create group', 'Work']);
+    assert.deepEqual(await frame.locator('.result-title').allTextContents(), [
+      'Create group',
+      'Work',
+    ]);
     await search.press('Enter');
     await done();
     const group = (await groups()).find(({ title }) => title === 'Wor');
@@ -488,6 +501,29 @@ describe('Settings', () => {
 });
 
 describe('Browser destinations', () => {
+  test('an extension update opens What’s New with the installed version’s notes', async () => {
+    const version = await worker.evaluate(async () => {
+      const { version } = chrome.runtime.getManifest();
+      await globalThis.installForTest({ reason: 'install' });
+      await globalThis.installForTest({ reason: 'chrome_update' });
+      await globalThis.installForTest({ reason: 'update', previousVersion: version });
+      return version;
+    });
+    assert.equal((await tabs()).length, 1);
+
+    const opened = context.waitForEvent('page');
+    await worker.evaluate(() =>
+      globalThis.installForTest({ reason: 'update', previousVersion: '0.0.0' }),
+    );
+    const changelog = await opened;
+    await changelog.waitForURL(base + 'whats-new.html');
+    await changelog.getByText(`Version ${version}`, { exact: true }).waitFor();
+    await changelog.getByText('Keyboard shortcuts', { exact: true }).waitFor();
+    assert.deepEqual(await changelog.locator('#release-notes li').allTextContents(), [
+      'Try Keyboard shortcuts.',
+    ]);
+  });
+
   test('About and Settings show the installed extension version', async () => {
     const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
     for (const path of ['about.html', 'settings.html']) {
