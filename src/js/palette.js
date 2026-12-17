@@ -1,6 +1,6 @@
 import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
-import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters } from './search.js';
+import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters, webUrl } from './search.js';
 import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
 import {
   batchTabActions,
@@ -48,6 +48,7 @@ let tabs = [];
 let previousTab;
 let groups = [];
 let visibleWindows = new Set();
+let launchKey = '';
 let keywords = defaultPreferences.keywords;
 let isBrave = false;
 let entries = [];
@@ -569,6 +570,14 @@ function groupCommands({ id, collapsed }) {
       { destructive: true },
     ),
   ];
+}
+
+function launchHost({ scope, query }) {
+  if (scope || !query || query.toLowerCase() === 'new') return '';
+  const [key, ...words] = query.split(/\s+/);
+  const keyword = keywords.find((item) => item.key === key.toLowerCase());
+  const url = keyword && webUrl(keyword.url, words.join(' '));
+  return url ? getTabHost({ url }) : '';
 }
 
 function currentRows({ scope, query }) {
@@ -1117,7 +1126,8 @@ function openDestination(action, groupId) {
 function render(index = 0) {
   const step = steps.at(-1);
   previousTab = findPreviousTab();
-  const mainSearch = step ? null : parseSearch(search.value);
+  const input = launchKey ? `${launchKey} ${search.value}` : search.value;
+  const mainSearch = step ? null : parseSearch(input);
   const choosingTabs = step?.kind === 'batch-tabs';
   const choosingAction = step?.kind === 'batch-actions';
   const batchBack = choosingAction || step?.kind === 'batch-group';
@@ -1132,10 +1142,12 @@ function render(index = 0) {
   batchFooter.hidden = !choosingTabs;
   if (choosingTabs) results.setAttribute('aria-multiselectable', 'true');
   else results.removeAttribute('aria-multiselectable');
-  path.hidden = !step;
-  path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? '');
+  const host = mainSearch && launchKey ? launchHost(mainSearch) : '';
+  path.hidden = !step && !host;
+  path.classList.toggle('launch-host', Boolean(host));
+  path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? host);
   path.title = path.textContent;
-  search.placeholder = step?.placeholder ?? mainPlaceholder;
+  search.placeholder = step?.placeholder ?? (host ? 'Search…' : mainPlaceholder);
   entries = step ? step.getRows(search.value) : currentRows(mainSearch);
   const groupTags = preferences.showGroupTag
     ? new Map(
@@ -1210,7 +1222,14 @@ async function runResult(run) {
   }
 }
 
-search.addEventListener('input', () => {
+search.addEventListener('input', (event) => {
+  if (!steps.length && !launchKey && !event.isComposing) {
+    const prefix = search.value.match(/^\s*(\S+)\s+/);
+    if (prefix && launchHost(parseSearch(search.value))) {
+      launchKey = prefix[1];
+      search.setRangeText('', 0, prefix[0].length, 'preserve');
+    }
+  }
   status();
   render();
 });
@@ -1222,6 +1241,15 @@ batchToggle.addEventListener('click', () => {
 batchActions.addEventListener('click', openBatchActions);
 document.addEventListener('keydown', (event) => {
   if (event.isComposing || busy) return;
+  if (
+    launchKey && !steps.length && event.target === search &&
+    event.key === 'Backspace' && search.selectionEnd === 0
+  ) {
+    event.preventDefault();
+    launchKey = '';
+    render();
+    return;
+  }
   if (event.key === 'Tab') {
     event.preventDefault();
     const controls = [search];
