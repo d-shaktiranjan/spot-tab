@@ -238,7 +238,6 @@ button:focus-visible,
   height: 16px;
   border: 1px solid var(--muted);
   border-radius: 4px;
-  font-size: 12px;
 }
 .result[aria-selected='true'] .result-check {
   border-color: var(--accent);
@@ -246,7 +245,13 @@ button:focus-visible,
   color: #1d1c1f;
 }
 .result[aria-selected='true'] .result-check::before {
-  content: '✓';
+  content: '';
+  box-sizing: border-box;
+  width: 6px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1.5px) rotate(45deg);
 }
 .result[aria-disabled='true'] {
   opacity: 0.6;

@@ -16,9 +16,19 @@ before(async () => {
   // copy gets fixture access and a way to invoke the same launcher directly.
   manifest.host_permissions = ['http://127.0.0.1/*'];
   await writeFile(join(extension, 'manifest.json'), JSON.stringify(manifest));
+  await writeFile(
+    join(extension, 'CHANGELOG.md'),
+    `# Changelog\n\n## ${manifest.version}\n\n### Added\n\n- Try **Keyboard shortcuts**.\n\n## 0.0.0\n\n### Added\n\n- An earlier release.\n`,
+  );
   await appendFile(
     join(extension, 'src/js/background.js'),
-    '\nglobalThis.openForTest = openPalette;\n',
+    `
+globalThis.openForTest = openPalette;
+globalThis.installForTest = (details) => {
+  handleInstalled(details);
+  return actionQueue;
+};
+`,
   );
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -265,23 +275,29 @@ describe('Batch tab actions', () => {
     );
   });
 
-  test('batch groups two filtered selections without changing the source group', async () => {
-    await fixture('Beta');
+  test('batch creates a group from the typed name and keeps partial matches available', async () => {
+    await groupBeta();
     await fixture('Gamma');
+    const [existing] = await groups();
     const { frame, search, choose, done } = await open();
     await frame.locator('#batch-toggle').click();
-    await choose('Beta');
+    await search.fill('Alpha');
+    await search.press('Enter');
+    await search.fill('Gamma');
     await choose('Gamma');
     await frame.locator('#batch-actions').press('Enter');
     await choose('Add to group');
-    await choose('New group');
-    await search.fill('Batch');
-    await choose('Create group');
+    await search.fill(' Wor ');
+    assert.deepEqual(await frame.locator('.result-title').allTextContents(), [
+      'Create group',
+      'Work',
+    ]);
+    await search.press('Enter');
     await done();
-    const [group] = await groups();
-    assert.equal(group.title, 'Batch');
+    const group = (await groups()).find(({ title }) => title === 'Wor');
+    assert.ok(group);
     for (const tab of await tabs())
-      assert.equal(tab.groupId, tab.title === 'Alpha' ? -1 : group.id);
+      assert.equal(tab.groupId, tab.title === 'Beta' ? existing.id : group.id);
   });
 
   test('live title changes and closed tabs update selection without reopening', async () => {
@@ -355,8 +371,11 @@ describe('Tab groups', () => {
       await waitForGroupState((list) => list[0]?.collapsed === collapsed);
     }
     const add = await action('Add tab to group');
-    await add.choose('Work');
+    await add.search.fill('  WORK  ');
+    assert.deepEqual(await add.frame.locator('.result-title').allTextContents(), ['Work']);
+    await add.search.press('Enter');
     await add.done();
+    assert.equal((await groups()).length, 1);
     const ui = await open();
     assert.deepEqual(await ui.frame.locator('.result-group').allTextContents(), ['Work', 'Work']);
     await ui.search.fill(':act Ungroup tabs');
@@ -494,6 +513,49 @@ describe('Settings', () => {
 });
 
 describe('Browser destinations', () => {
+  test('an extension update opens What’s New with the installed version’s notes', async () => {
+    const version = await worker.evaluate(async () => {
+      const { version } = chrome.runtime.getManifest();
+      await globalThis.installForTest({ reason: 'install' });
+      await globalThis.installForTest({ reason: 'chrome_update' });
+      await globalThis.installForTest({ reason: 'update', previousVersion: version });
+      return version;
+    });
+    assert.equal((await tabs()).length, 1);
+
+    const opened = context.waitForEvent('page');
+    await worker.evaluate(() =>
+      globalThis.installForTest({ reason: 'update', previousVersion: '0.0.0' }),
+    );
+    const changelog = await opened;
+    await changelog.waitForURL(base + 'whats-new.html');
+    await changelog.getByText(`Version ${version}`, { exact: true }).waitFor();
+    await changelog.getByText('Keyboard shortcuts', { exact: true }).waitFor();
+    assert.deepEqual(await changelog.locator('#release-notes li').allTextContents(), [
+      'Try Keyboard shortcuts.',
+    ]);
+  });
+
+  test('About and Settings show the installed extension version', async () => {
+    const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
+    for (const path of ['about.html', 'settings.html']) {
+      await page.goto(base + path);
+      await page.getByText(`Version ${version}`, { exact: true }).waitFor();
+    }
+  });
+
+  test('the What’s New action opens the changelog on demand', async () => {
+    const { frame, search, done } = await open();
+    for (const query of ['whats new', "what's new", ':act changelog']) {
+      await search.fill(query);
+      await frame.getByText('What’s New', { exact: true }).waitFor();
+    }
+    const opened = context.waitForEvent('page');
+    await search.press('Enter');
+    await (await opened).waitForURL(base + 'whats-new.html');
+    await done();
+  });
+
   for (const [title, path] of [
     ['History', 'chrome://history/'],
     ['Downloads', 'chrome://downloads/'],

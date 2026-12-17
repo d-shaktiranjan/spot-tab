@@ -19,7 +19,7 @@ mkdir -p dist
 archive="dist/spot-tab-$version.zip"
 tmp=$(mktemp "dist/.spot-tab.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
-git archive --format=zip --output="$tmp" "$commit" manifest.json src LICENSE README.md
+git archive --format=zip --output="$tmp" "$commit" manifest.json src LICENSE README.md CHANGELOG.md
 unzip -tqq "$tmp"
 mv "$tmp" "$archive"
 printf '%s\n' "$archive"

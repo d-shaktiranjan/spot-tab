@@ -53,6 +53,13 @@ function updateDefaultPopup() {
   });
 }
 
+function handleInstalled({ reason, previousVersion }) {
+  updateDefaultPopup();
+  if (reason !== 'update' || !previousVersion) return;
+  if (previousVersion === chrome.runtime.getManifest().version) return;
+  queueAction(() => chrome.tabs.create({ url: chrome.runtime.getURL('src/html/whats-new.html') }));
+}
+
 async function openPalette(tab) {
   const [active] = tab ? [tab] : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!active) return;
@@ -269,7 +276,7 @@ chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
 });
 chrome.windows.onRemoved.addListener((windowId) => updateTabHistory(windowId, () => []));
 chrome.runtime.onStartup.addListener(updateDefaultPopup);
-chrome.runtime.onInstalled.addListener(updateDefaultPopup);
+chrome.runtime.onInstalled.addListener(handleInstalled);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.alwaysTopRight) updateDefaultPopup();
 });

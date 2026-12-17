@@ -189,9 +189,10 @@ function command(title, description, run, details = {}) {
 
 function filterRows(rows, query) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((row) =>
-    terms.every((term) => `${row.title} ${row.description || ''}`.toLowerCase().includes(term)),
-  );
+  return rows.filter((row) => {
+    const text = `${row.title} ${row.description || ''} ${row.searchKeywords || ''}`.toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
 }
 
 function tabRows(query, makeRow) {
@@ -483,6 +484,12 @@ function paletteCommands() {
       'Help, shortcuts, and docs',
       () => openDestination({ url: new URL('../html/about.html', import.meta.url).href }),
       { icon: 'ⓘ' },
+    ),
+    command(
+      'What’s New',
+      'View the changelog and release notes',
+      () => openDestination({ url: new URL('../html/whats-new.html', import.meta.url).href }),
+      { searchKeywords: "whats what's" },
     ),
   ];
 }
@@ -926,38 +933,47 @@ function chooseGroupForTab({ id: tabId, windowId }) {
 function chooseGroupForTabs(getTabIds, windowId, { tabName, batch = false }) {
   const targetName = batch ? 'selected tabs' : tabName;
   const kind = batch ? 'batch-group' : undefined;
+  const createGroup = namedGroupCreator(getTabIds, windowId);
   enterStep(
     `Add ${targetName} to group`,
-    'Find a group…',
+    'Find or create a group…',
     (query) => {
       const ids = new Set(getTabIds());
       const targets = tabs.filter((tab) => ids.has(tab.id));
       if (!targets.length || targets.some((tab) => tab.pinned || tab.windowId !== windowId)) {
         return [];
       }
-      const rows = groups
-        .filter(
-          (group) => group.windowId === windowId && targets.some((tab) => group.id !== tab.groupId),
-        )
-        .map((group) =>
-          command(
-            groupTitle(group),
-            batch ? '' : 'Tab’s window',
-            () => groupTabs(getTabIds(), windowId, group.id),
-            { icon: '▤', swatch: groupColors[group.color] },
-          ),
-        );
-      rows.push(
+      const title = query.trim();
+      const normalizedTitle = title.toLowerCase();
+      const matchesTitle = (group) =>
+        normalizedTitle !== '' && group.title?.trim().toLowerCase() === normalizedTitle;
+      const windowGroups = groups.filter((group) => group.windowId === windowId);
+      const groupRow = (group) =>
         command(
-          'New group',
-          `Name a group for the ${targetName}`,
-          () => nameNewGroup(getTabIds, windowId, kind),
-          {
-            icon: '+',
-          },
-        ),
+          groupTitle(group),
+          batch ? '' : 'Tab’s window',
+          () => groupTabs(getTabIds(), windowId, group.id),
+          { icon: '▤', swatch: groupColors[group.color] },
+        );
+      const exactGroups = windowGroups.filter(matchesTitle);
+      const otherGroups = windowGroups.filter(
+        (group) => !matchesTitle(group) && targets.some((tab) => group.id !== tab.groupId),
       );
-      return filterRows(rows, query);
+      const newGroup = command(
+        'New group',
+        `Name a group for the ${targetName}`,
+        () => nameNewGroup(createGroup, kind),
+        { icon: '+' },
+      );
+      const rows = filterRows([...otherGroups.map(groupRow), newGroup], query);
+      if (exactGroups.length) return [...exactGroups.map(groupRow), ...rows];
+      if (!title) return rows;
+      const create = async () => {
+        const existing = (await chrome.tabGroups.query({ windowId })).find(matchesTitle);
+        if (existing) return groupTabs(getTabIds(), windowId, existing.id);
+        return createGroup(title);
+      };
+      return [command('Create group', title, create, { icon: '+' }), ...rows];
     },
     { emptyText: `No matching groups for the ${targetName}`, kind },
   );
@@ -981,32 +997,31 @@ async function groupTabs(tabIds, windowId, groupId) {
   await dismiss();
 }
 
-function nameNewGroup(getTabIds, windowId, kind) {
+function namedGroupCreator(getTabIds, windowId) {
   let newGroupId;
+  return async (title) => {
+    const tabIds = getTabIds();
+    const targets = await getGroupableTabs(tabIds, windowId);
+    // If saving the name fails, retry it on the group this picker already created.
+    if (newGroupId === undefined || targets.some((tab) => tab.groupId !== newGroupId)) {
+      newGroupId = await chrome.tabs.group({ tabIds, createProperties: { windowId } });
+    }
+    await chrome.tabGroups.update(newGroupId, { title });
+    await dismiss();
+  };
+}
+
+function nameNewGroup(createGroup, kind) {
   enterStep(
     'New group',
     'Enter a group name…',
     (query) => {
       const title = query.trim();
       return [
-        command(
-          'Create group',
-          title || 'Enter a group name',
-          async () => {
-            const tabIds = getTabIds();
-            const targets = await getGroupableTabs(tabIds, windowId);
-            // If saving the name fails, retry it on the group this step already created.
-            if (newGroupId === undefined || targets.some((tab) => tab.groupId !== newGroupId)) {
-              newGroupId = await chrome.tabs.group({
-                tabIds,
-                createProperties: { windowId },
-              });
-            }
-            await chrome.tabGroups.update(newGroupId, { title });
-            await dismiss();
-          },
-          { disabled: !title, icon: '+' },
-        ),
+        command('Create group', title || 'Enter a group name', () => createGroup(title), {
+          disabled: !title,
+          icon: '+',
+        }),
       ];
     },
     { kind },
