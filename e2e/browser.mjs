@@ -482,6 +482,14 @@ describe('Settings', () => {
 });
 
 describe('Browser destinations', () => {
+  test('About and Settings show the installed extension version', async () => {
+    const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
+    for (const path of ['about.html', 'settings.html']) {
+      await page.goto(base + path);
+      await page.getByText(`Version ${version}`, { exact: true }).waitFor();
+    }
+  });
+
   for (const [title, path] of [
     ['History', 'chrome://history/'],
     ['Downloads', 'chrome://downloads/'],
