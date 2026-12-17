@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+
+- **What’s New** opens after an extension update and shows the release notes for the installed version. Search `What’s New` in the palette to open it anytime.
+- The **About** and **Settings** pages show the installed Spot Tab version.
+- Type a launch keyword followed by a space to see the destination site beside your query.
+
+### Changed
+
+- In the group picker, type a name and press **Enter** to use an exact match or create a new group with that name. This works for single tabs and batch selections.
+
+### Fixed
+
+- Centered the checkmark in the multi-select checkbox.
+
 ## 1.4.0
 
 ### Added
