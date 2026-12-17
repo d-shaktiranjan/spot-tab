@@ -194,6 +194,12 @@ button:focus-visible,
   font-size: 12px;
 }
 
+.path.launch-host {
+  border-radius: 999px;
+  padding-inline: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .results-viewport {
   flex: 1 1 auto;
   min-height: 0;
