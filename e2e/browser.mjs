@@ -532,6 +532,18 @@ describe('Browser destinations', () => {
     }
   });
 
+  test('the What’s New action opens the changelog on demand', async () => {
+    const { frame, search, done } = await open();
+    for (const query of ['whats new', "what's new", ':act changelog']) {
+      await search.fill(query);
+      await frame.getByText('What’s New', { exact: true }).waitFor();
+    }
+    const opened = context.waitForEvent('page');
+    await search.press('Enter');
+    await (await opened).waitForURL(base + 'whats-new.html');
+    await done();
+  });
+
   for (const [title, path] of [
     ['History', 'chrome://history/'],
     ['Downloads', 'chrome://downloads/'],

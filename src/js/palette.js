@@ -188,9 +188,10 @@ function command(title, description, run, details = {}) {
 
 function filterRows(rows, query) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((row) =>
-    terms.every((term) => `${row.title} ${row.description || ''}`.toLowerCase().includes(term)),
-  );
+  return rows.filter((row) => {
+    const text = `${row.title} ${row.description || ''} ${row.searchKeywords || ''}`.toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
 }
 
 function tabRows(query, makeRow) {
@@ -482,6 +483,12 @@ function paletteCommands() {
       'Help, shortcuts, and docs',
       () => openDestination({ url: new URL('../html/about.html', import.meta.url).href }),
       { icon: 'ⓘ' },
+    ),
+    command(
+      'What’s New',
+      'View the changelog and release notes',
+      () => openDestination({ url: new URL('../html/whats-new.html', import.meta.url).href }),
+      { searchKeywords: "whats what's" },
     ),
   ];
 }
