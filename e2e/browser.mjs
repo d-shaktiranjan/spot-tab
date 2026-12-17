@@ -286,23 +286,26 @@ describe('Batch tab actions', () => {
     );
   });
 
-  test('batch groups two filtered selections without changing the source group', async () => {
-    await fixture('Beta');
+  test('batch creates a group from the typed name and keeps partial matches available', async () => {
+    await groupBeta();
     await fixture('Gamma');
+    const [existing] = await groups();
     const { frame, search, choose, done } = await open();
     await frame.locator('#batch-toggle').click();
-    await choose('Beta');
+    await search.fill('Alpha');
+    await search.press('Enter');
+    await search.fill('Gamma');
     await choose('Gamma');
     await frame.locator('#batch-actions').press('Enter');
     await choose('Add to group');
-    await choose('New group');
-    await search.fill('Batch');
-    await choose('Create group');
+    await search.fill(' Wor ');
+    assert.deepEqual(await frame.locator('.result-title').allTextContents(), ['Create group', 'Work']);
+    await search.press('Enter');
     await done();
-    const [group] = await groups();
-    assert.equal(group.title, 'Batch');
+    const group = (await groups()).find(({ title }) => title === 'Wor');
+    assert.ok(group);
     for (const tab of await tabs())
-      assert.equal(tab.groupId, tab.title === 'Alpha' ? -1 : group.id);
+      assert.equal(tab.groupId, tab.title === 'Beta' ? existing.id : group.id);
   });
 
   test('live title changes and closed tabs update selection without reopening', async () => {
@@ -376,8 +379,11 @@ describe('Tab groups', () => {
       await waitForGroupState((list) => list[0]?.collapsed === collapsed);
     }
     const add = await action('Add tab to group');
-    await add.choose('Work');
+    await add.search.fill('  WORK  ');
+    assert.deepEqual(await add.frame.locator('.result-title').allTextContents(), ['Work']);
+    await add.search.press('Enter');
     await add.done();
+    assert.equal((await groups()).length, 1);
     const ui = await open();
     assert.deepEqual(await ui.frame.locator('.result-group').allTextContents(), ['Work', 'Work']);
     await ui.search.fill(':act Ungroup tabs');
