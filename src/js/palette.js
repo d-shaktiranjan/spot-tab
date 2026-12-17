@@ -1269,16 +1269,6 @@ document.addEventListener('keydown', (event) => {
   ) {
     event.preventDefault();
     select(selected + (event.key.toLowerCase() === 'n' ? 1 : -1));
-  } else if (
-    event.key === ' ' &&
-    stepKind() === 'batch-tabs' &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey
-  ) {
-    event.preventDefault();
-    if (!event.repeat) activate(selected);
   } else if (event.key === 'Enter' || event.code === 'NumpadEnter') {
     event.preventDefault();
     if (event.repeat) return;

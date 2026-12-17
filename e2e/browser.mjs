@@ -240,27 +240,6 @@ describe('Tab actions', () => {
 });
 
 describe('Batch tab actions', () => {
-  test('Space toggles the highlighted tab and Shift+Space types a space', async () => {
-    await fixture('Beta-Report');
-    const { frame, search } = await open();
-    await frame.locator('#batch-toggle').click();
-    await search.fill('Beta');
-    await search.press('Shift+Space');
-    await search.press('R');
-    assert.equal(await search.inputValue(), 'Beta R');
-
-    const row = frame.getByRole('option').filter({ hasText: 'Beta-Report' });
-    await search.press('Space');
-    assert.equal(await row.getAttribute('aria-selected'), 'true');
-    assert.ok(await frame.locator('#batch-actions').isEnabled());
-    await search.dispatchEvent('keydown', { key: ' ', code: 'Space', repeat: true, bubbles: true });
-    assert.equal(await row.getAttribute('aria-selected'), 'true');
-    await search.press('Space');
-    assert.equal(await row.getAttribute('aria-selected'), 'false');
-    assert.ok(await frame.locator('#batch-actions').isDisabled());
-    assert.equal(await search.inputValue(), 'Beta R');
-  });
-
   test('batch selection survives filtering and mutes only the chosen tabs', async () => {
     await fixture('Beta');
     await fixture('Gamma');
