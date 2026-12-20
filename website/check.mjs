@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { markdown, sampleTabs } from './src/content.mjs';
+import { parseSearch, findTabs } from '../src/js/search.js';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const out = resolve(root, 'dist');
+const { version } = JSON.parse(await readFile(resolve(root, '../manifest.json'), 'utf8'));
+const paths = ['index.html', 'guide/index.html', 'changelog/index.html', 'privacy/index.html'];
+
+for (const path of paths) {
+  const file = resolve(out, path);
+  const html = await readFile(file, 'utf8');
+  assert.ok(html.includes('v' + version), path + ' version');
+  for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    if (/^(https?:|#|mailto:)/.test(link)) continue;
+    let destination = resolve(dirname(file), link.split('#')[0]);
+    if ((await stat(destination)).isDirectory()) destination = resolve(destination, 'index.html');
+    assert.ok((await stat(destination)).isFile(), path + ': ' + link);
+  }
+}
+const home = await readFile(resolve(out, 'index.html'), 'utf8');
+assert.match(home, /<dialog id="demo"/);
+assert.match(home, /data-open-demo/);
+assert.match(home, /chromewebstore\.google\.com/);
+const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
+for (const filter of [':tab', ':act', ':ref', ':gref', ':prev']) assert.ok(guide.includes(filter));
+const privacy = await readFile(resolve(out, 'privacy/index.html'), 'utf8');
+assert.match(privacy, /<table>/);
+assert.match(privacy, /No backend|no backend/);
+assert.equal(markdown('## Test\n\n- **Bold** and `key`.').includes('<strong>Bold</strong>'), true);
+assert.equal(markdown('<script>alert(1)</script>').includes('<script>'), false);
+const { scope, query } = parseSearch(':tab node');
+assert.equal(scope, 'tab');
+assert.deepEqual(findTabs(sampleTabs, query).map(({ title }) => title), ['Node.js documentation']);
+const css = await readFile(resolve(out, 'assets/site.css'), 'utf8');
+for (const selector of ['.max-w-5xl', '.button-primary', '.demo-row', '.hidden']) assert.ok(css.includes(selector));
+console.log('Website checks passed: all pages, links, version, content, CSS and sample search.');

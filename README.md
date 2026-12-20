@@ -35,6 +35,10 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
 - The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
+## Website
+
+The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, changelog, and privacy policy. See its README for local setup and GitHub Pages deployment.
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.

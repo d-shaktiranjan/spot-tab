@@ -1,0 +1,16 @@
+{
+  "name": "spot-tab-website",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.1.0",
+  "scripts": {
+    "dev": "node build.mjs && node serve.mjs",
+    "build": "node build.mjs",
+    "preview": "node serve.mjs",
+    "check": "node check.mjs",
+    "check:browser": "node browser-check.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "4.3.3"
+  }
+}

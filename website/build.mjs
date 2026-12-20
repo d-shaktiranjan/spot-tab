@@ -1,0 +1,58 @@
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compile } from 'tailwindcss';
+import { documentPage, home } from './src/pages.mjs';
+import { markdown } from './src/content.mjs';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(root, '..');
+const out = resolve(root, 'dist');
+const read = (path) => readFile(resolve(repo, path), 'utf8');
+const { version } = JSON.parse(await read('manifest.json'));
+const changelog = await read('CHANGELOG.md');
+const releases = changelog.split(/^## /m).slice(1);
+const latest = releases.find((release) => release.split('\n', 1)[0].trim() === version);
+if (!latest) throw new Error('Missing changelog entry for ' + version);
+const about = await read('src/html/about.html');
+const guide = about.match(/<nav class="page-nav"[\s\S]+?<\/nav>/)?.[0] + about.match(/<section class="page-section"[\s\S]+?(?=<\/main>)/)?.[0];
+if (!guide.includes('Getting started')) throw new Error('Missing extension guide');
+const guideContent = guide.replace(/href="settings\.html(?:#.*?)?"/g, 'href="#browser"')
+  .replace('class="page-nav"', 'class="flex flex-wrap gap-x-4 gap-y-2"')
+  .concat('<section><h2>Release notes</h2><p>After an update, Spot Tab opens What’s New. You can also search for it in the palette anytime. <a href="../changelog/">Read the full version history.</a></p></section>');
+
+const pages = {
+  'index.html': home(version, latest.slice(latest.indexOf('\n') + 1)),
+  'guide/index.html': documentPage('How to use Spot Tab', version, 'Guide', guideContent),
+  'changelog/index.html': documentPage('Version history', version, 'Changelog', '<div class="release-history">' + releases.map((release) => '<article>' + markdown('## ' + release) + '</article>').join('') + '</div>'),
+  'privacy/index.html': documentPage('Privacy policy', version, 'Privacy', markdown(await read('PRIVACY.md'))),
+};
+
+const require = createRequire(import.meta.url);
+const css = await readFile(resolve(root, 'src/styles.css'), 'utf8');
+const compiler = await compile(css, {
+  base: root,
+  loadStylesheet: async (id, base) => {
+    const path = id.startsWith('.') ? resolve(base, id) : require.resolve(id === 'tailwindcss' ? 'tailwindcss/index.css' : id);
+    return { path, base: dirname(path), content: await readFile(path, 'utf8') };
+  },
+});
+const candidates = new Set();
+for (const source of [...Object.values(pages), await readFile(resolve(root, 'src/demo.mjs'), 'utf8')]) {
+  for (const match of source.matchAll(/(?:class|className)\s*=\s*["']([^"']+)["']/g)) {
+    for (const candidate of match[1].split(/\s+/)) candidates.add(candidate);
+  }
+}
+await rm(out, { recursive: true, force: true });
+await mkdir(resolve(out, 'assets'), { recursive: true });
+for (const [path, page] of Object.entries(pages)) {
+  await mkdir(dirname(resolve(out, path)), { recursive: true });
+  await writeFile(resolve(out, path), page);
+}
+await writeFile(resolve(out, 'assets/site.css'), compiler.build([...candidates]));
+for (const path of ['demo.mjs', 'content.mjs']) await cp(resolve(root, 'src', path), resolve(out, 'assets', path));
+for (const path of ['search.js', 'preferences.js']) await cp(resolve(repo, 'src/js', path), resolve(out, 'assets', path));
+for (const size of [32, 48]) await cp(resolve(repo, 'src/icons', 'spot-' + size + '.png'), resolve(out, 'assets', 'spot-' + size + '.png'));
+await writeFile(resolve(out, '.nojekyll'), '');
+console.log('Built Spot Tab website v' + version);
