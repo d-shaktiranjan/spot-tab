@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1
+
+### Changed
+
+- Standardized the appearance of filter pills, destination pills, buttons, and keyboard shortcuts with consistent, slightly rounded corners.
+
+### Fixed
+
+- Typing `:tab`, `:act`, `:ref`, or `:gref` followed by a space now activates the corresponding filter pill and keeps subsequent searches scoped to that filter.
+- Active search filters remain intact when navigating back from batch selection. Press **Backspace** at the start of the search field to remove the filter without clearing the query.
+
 ## 1.5.0
 
 ### Added
