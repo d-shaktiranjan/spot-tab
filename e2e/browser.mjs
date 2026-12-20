@@ -215,9 +215,22 @@ describe('Palette navigation', () => {
     assert.deepEqual(await frame.locator('.filter-suggestion code').allTextContents(), [':prev']);
   });
 
-  test('selected and typed filters share the same pill styling and placeholder', async () => {
+  test('suggested, selected and typed filters share the same pill styling', async () => {
     const { frame, search, choose } = await open();
     const pill = frame.locator('#path');
+    const pillStyle = (locator) =>
+      locator.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          radius: style.borderRadius,
+          padding: style.padding,
+          border: style.border,
+          background: style.backgroundColor,
+          fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+        };
+      });
     for (const [prefix, placeholder] of [
       [':tab', 'Find a tab…'],
       [':act', 'Find an action…'],
@@ -225,14 +238,19 @@ describe('Palette navigation', () => {
       [':gref', 'Find a group…'],
     ]) {
       await search.fill(':');
+      const suggestion = frame.locator('#results').getByText(prefix, { exact: true });
+      const expectedStyle = await pillStyle(suggestion);
+      assert.equal(expectedStyle.radius, '6px');
       await choose(prefix);
       const selectedClass = await pill.getAttribute('class');
       assert.ok(selectedClass.split(' ').includes('search-pill'));
+      assert.deepEqual(await pillStyle(pill), expectedStyle);
       assert.equal(await search.getAttribute('placeholder'), placeholder);
       await search.press('Backspace');
       await search.fill(prefix + ' ');
       assert.equal(await pill.innerText(), prefix);
       assert.equal(await pill.getAttribute('class'), selectedClass);
+      assert.deepEqual(await pillStyle(pill), expectedStyle);
       assert.equal(await search.getAttribute('placeholder'), placeholder);
       await search.press('Backspace');
     }
