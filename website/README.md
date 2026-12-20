@@ -17,6 +17,10 @@ Run the optional browser checks with `pnpm install --frozen-lockfile` and `pnpm 
 
 The site reads the installed version from `manifest.json`, the complete feature guide from `src/html/about.html`, release information from `CHANGELOG.md`, and the privacy policy from `PRIVACY.md`. The demo uses isolated, in-memory sample tabs and the extension's palette HTML, CSS, result renderer and search helpers in isolated frames; it never accesses real tabs or sends data to a server.
 
+## Contributor credits
+
+Add future code, testing, documentation, or other contributors to the `contributors` array in `src/content.mjs`, with their name and a brief description of their contribution. Link a pull request when available. The Contributors page also links to GitHub’s contributor history.
+
 ## Deploy
 
 In GitHub, open **Settings → Pages**, then select **GitHub Actions** as the source. The Spot Tab website workflow builds on pull requests and deploys from main when relevant files change. It can also be run manually from the Actions tab. No additional secrets are required.

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'tailwindcss';
-import { documentPage, home } from './src/pages.mjs';
+import { contributorsPage, documentPage, home } from './src/pages.mjs';
 import { markdown } from './src/content.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -37,6 +37,7 @@ const pages = {
   'index.html': home(version),
   'guide/index.html': documentPage('How to use Spot Tab', version, 'Guide', guideContent),
   'changelog/index.html': documentPage('Version history', version, 'Changelog', '<div class="release-history">' + releases.map((release) => '<article>' + markdown('## ' + release) + '</article>').join('') + '</div>'),
+  'contributors/index.html': contributorsPage(version),
   'privacy/index.html': documentPage('Privacy policy', version, 'Privacy', markdown(await read('PRIVACY.md'))),
 };
 

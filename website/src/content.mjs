@@ -2,6 +2,53 @@ export const store =
   'https://chromewebstore.google.com/detail/spot-tab/ehpjoainpaecnihgoaeheioblgaapjda';
 export const github = 'https://github.com/d-shaktiranjan/spot-tab';
 
+const contactEmail = 'debatashaktiranjan@gmail.com';
+
+export const contributors = [
+  {
+    name: 'Rahul Choudhury',
+    contributions: [
+      { description: 'Added keyboard navigation with Ctrl N and Ctrl P and improved search-field focus.', pullRequest: 1 },
+      { description: 'Fixed the overlay so it appears only after its height is measured, preventing an oversized empty panel from flashing.', pullRequest: 5 },
+      { description: 'Provided design suggestions and UI/UX guidance to improve the overall Spot Tab experience.' },
+    ],
+  },
+];
+
+export const testingEmail = {
+  address: contactEmail,
+  subject: 'Spot Tab – Testing contribution',
+  body: [
+    'Hi Shakti,',
+    '',
+    'I would like to contribute to Spot Tab as a tester.',
+    '',
+    'Name:',
+    'Browser(s) and version(s):',
+    'Operating system:',
+    'Availability for testing:',
+    '',
+    'Thanks!',
+  ].join('\n'),
+};
+
+export const feedbackEmail = {
+  address: contactEmail,
+  subject: 'Spot Tab – Feedback',
+  body: [
+    'Hi Shakti,',
+    '',
+    'I would like to share some feedback on Spot Tab.',
+    '',
+    'Feedback or suggestion:',
+    'Browser and version (if relevant):',
+    'Operating system (if relevant):',
+    'Steps to reproduce (for bugs):',
+    '',
+    'Thanks!',
+  ].join('\n'),
+};
+
 export const sampleTabs = [
   { id: 1, title: 'Spot Tab', url: 'https://example.com/spot-tab', icon: 'ST', pinned: true },
   {

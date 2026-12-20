@@ -1,4 +1,4 @@
-import { escapeHtml, features, github, store } from './content.mjs';
+import { contributors, escapeHtml, features, feedbackEmail, github, store, testingEmail } from './content.mjs';
 
 const arrow =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
@@ -9,6 +9,7 @@ export function layout({ title, version, page, body, base = './' }) {
     ['Home', ''],
     ['Guide', 'guide/'],
     ['Changelog', 'changelog/'],
+    ['Contributors', 'contributors/'],
     ['Privacy', 'privacy/'],
   ];
   const links = nav
@@ -39,7 +40,7 @@ export function layout({ title, version, page, body, base = './' }) {
 <nav class="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label="Main navigation">${links}<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a></nav>
 </div></header>
 <main id="main" class="mx-auto max-w-5xl px-5 sm:px-8">${body}</main>
-<footer class="mt-20 border-t border-line"><div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-sm text-muted sm:px-8"><div class="flex flex-col gap-2"><span>Spot Tab · v${version} · MIT</span><span>Developed by <a class="text-ink hover:underline" href="https://shaktiranjan.dev/">Shakti Ranjan Debata</a></span></div><div class="flex flex-wrap gap-5"><a class="hover:text-ink" href="${base}privacy/">Privacy</a><a class="hover:text-ink" href="${github}/issues">Feedback</a><a class="hover:text-ink" href="${store}">Chrome Web Store</a></div></div></footer>
+<footer class="mt-20 border-t border-line"><div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-sm text-muted sm:px-8"><div class="flex flex-col gap-2"><span>Spot Tab · v${version} · MIT</span><span>Developed by <a class="text-ink hover:underline" href="https://shaktiranjan.dev/">Shakti Ranjan Debata</a></span></div><div class="flex flex-wrap gap-5"><a class="hover:text-ink" href="${base}contributors/">Contributors</a><a class="hover:text-ink" href="${base}privacy/">Privacy</a><a class="hover:text-ink" href="${github}/issues">Feedback</a><a class="hover:text-ink" href="${store}">Chrome Web Store</a></div></div></footer>
 </body></html>`;
 }
 
@@ -88,4 +89,50 @@ export function documentPage(title, version, page, content) {
     base: '../',
     body: `<div class="max-w-3xl pt-14 sm:pt-20"><h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">${escapeHtml(title)}</h1><div class="doc mt-7">${content}</div></div>`,
   });
+}
+
+
+function emailHref({ address, subject, body }) {
+  return `mailto:${address}?subject=${encodeURIComponent(subject)}&amp;body=${encodeURIComponent(body)}`;
+}
+
+function emailTemplate(email, buttonLabel) {
+  return `<div class="mt-5 rounded-control border border-line bg-panel p-4">
+        <p class="text-sm"><strong>Subject:</strong> ${escapeHtml(email.subject)}</p>
+        <pre class="mt-3 whitespace-pre-wrap wrap-break-word font-sans text-sm leading-relaxed text-ink">${escapeHtml(email.body)}</pre>
+      </div>
+      <a class="button button-primary mt-4 no-underline! text-canvas!" href="${emailHref(email)}">${escapeHtml(buttonLabel)} ${external}</a>`;
+}
+
+export function contributorsPage(version) {
+  const credits = contributors
+    .map(({ name, contributions }) => `<div class="border-t border-line py-5"><h3 class="text-base font-semibold">${escapeHtml(name)}</h3><ul>${contributions.map(({ description, pullRequest }) => `<li>${escapeHtml(description)}${pullRequest ? ` <a href="${github}/pull/${pullRequest}">#${pullRequest}</a>` : ''}</li>`).join('')}</ul></div>`)
+    .join('');
+
+  return documentPage(
+    'Contributors',
+    version,
+    'Contributors',
+    `<p>Spot Tab is an open-source project. Thank you to everyone who helps make it better through code, testing, feedback and documentation.</p>
+    <h2>With thanks</h2>
+    ${credits}
+    <p>As more people contribute, we’ll recognize their work here. See the <a href="${github}/graphs/contributors">GitHub contributor history</a> for code contributions.</p>
+    <section id="testing">
+      <h2>Help us test Spot Tab</h2>
+      <p>We’re looking for active testers who can use Spot Tab in their everyday browsing, try new features, report bugs and share reproducible feedback across browsers and operating systems. You don’t need to be a developer to help.</p>
+      <p>If you’re interested, email <a href="${emailHref(testingEmail)}">${escapeHtml(testingEmail.address)}</a> with a short introduction. You can use the template below.</p>
+      ${emailTemplate(testingEmail, 'Email to join testing')}
+    </section>
+    <section id="feedback">
+      <h2>Share your feedback</h2>
+      <p>Have a feature request, design suggestion, bug report or feedback about your experience with Spot Tab? We’d love to hear from you, even if you don’t want to become a regular tester.</p>
+      <p>Send your feedback to <a href="${emailHref(feedbackEmail)}">${escapeHtml(feedbackEmail.address)}</a>. Include screenshots if helpful, but avoid sharing personal information or private tab URLs.</p>
+      ${emailTemplate(feedbackEmail, 'Send feedback')}
+    </section>
+    <section id="development">
+      <h2>Contribute to development</h2>
+      <p>Want to work on the code? The GitHub repository is open for contributions. Explore the source, report issues, propose improvements, or fork the project and submit a pull request. Start with the <a href="${github}/blob/main/CONTRIBUTING.md">contribution guide</a>.</p>
+      <div class="mt-5 flex flex-wrap gap-3"><a class="button button-secondary no-underline!" href="${github}">Explore GitHub ${external}</a><a class="button button-secondary no-underline!" href="${github}/issues">View issues ${external}</a></div>
+    </section>`,
+  );
 }

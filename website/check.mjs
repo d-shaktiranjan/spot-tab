@@ -8,7 +8,7 @@ import { parseSearch, findTabs } from '../src/js/search.js';
 const root = dirname(fileURLToPath(import.meta.url));
 const out = resolve(root, 'dist');
 const { version } = JSON.parse(await readFile(resolve(root, '../manifest.json'), 'utf8'));
-const paths = ['index.html', 'guide/index.html', 'changelog/index.html', 'privacy/index.html'];
+const paths = ['index.html', 'guide/index.html', 'changelog/index.html', 'contributors/index.html', 'privacy/index.html'];
 
 for (const path of paths) {
   const file = resolve(out, path);
@@ -31,6 +31,9 @@ assert.match(home, /href="\.\/guide\/#shortcut-conflicts"/);
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
 for (const text of ['id="shortcut-conflicts"', 'Quick Commands', 'Settings → System → Shortcuts', 'Edit shortcut']) assert.ok(guide.includes(text));
 for (const filter of [':tab', ':act', ':ref', ':gref', ':prev']) assert.ok(guide.includes(filter));
+const contributors = await readFile(resolve(out, 'contributors/index.html'), 'utf8');
+for (const text of ['Rahul Choudhury', 'design suggestions and UI/UX guidance', '/pull/1', '/pull/5', 'Help us test Spot Tab', 'mailto:debatashaktiranjan@gmail.com?subject=', 'Availability for testing:', 'Share your feedback', 'Spot Tab – Feedback', 'Feedback or suggestion:', 'Send feedback', '/blob/main/CONTRIBUTING.md']) assert.ok(contributors.includes(text), text);
+assert.match(contributors, /href="\.\.\/contributors\/" aria-current="page"/);
 const privacy = await readFile(resolve(out, 'privacy/index.html'), 'utf8');
 assert.match(privacy, /<table>/);
 assert.match(privacy, /No backend|no backend/);
