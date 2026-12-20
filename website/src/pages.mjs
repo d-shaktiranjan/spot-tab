@@ -39,7 +39,7 @@ export function layout({ title, version, page, body, base = './' }) {
 <nav class="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label="Main navigation">${links}<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a></nav>
 </div></header>
 <main id="main" class="mx-auto max-w-5xl px-5 sm:px-8">${body}</main>
-<footer class="mt-20 border-t border-line"><div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-sm text-muted sm:px-8"><span>Spot Tab · v${version} · MIT</span><div class="flex flex-wrap gap-5"><a class="hover:text-ink" href="${base}privacy/">Privacy</a><a class="hover:text-ink" href="${github}/issues">Feedback</a><a class="hover:text-ink" href="${store}">Chrome Web Store</a></div></div></footer>
+<footer class="mt-20 border-t border-line"><div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-sm text-muted sm:px-8"><div class="flex flex-col gap-2"><span>Spot Tab · v${version} · MIT</span><span>Developed by <a class="text-ink hover:underline" href="https://shaktiranjan.dev/">Shakti Ranjan Debata</a></span></div><div class="flex flex-wrap gap-5"><a class="hover:text-ink" href="${base}privacy/">Privacy</a><a class="hover:text-ink" href="${github}/issues">Feedback</a><a class="hover:text-ink" href="${store}">Chrome Web Store</a></div></div></footer>
 </body></html>`;
 }
 
@@ -47,7 +47,7 @@ export function home(version, release) {
   const featureRows = features
     .map(
       ([name, description, key]) =>
-        `<div class="grid gap-2 border-t border-line py-5 sm:grid-cols-[1fr_1.45fr_auto] sm:items-start sm:gap-5"><h3 class="text-base font-semibold">${name}</h3><p class="text-sm leading-relaxed text-muted">${description}</p><code class="w-fit text-muted">${key}</code></div>`,
+        `<div class="grid gap-2 border-t border-line py-5 sm:col-span-3 sm:grid-cols-subgrid sm:items-start sm:gap-x-5"><h3 class="text-base font-semibold">${name}</h3><p class="text-sm leading-relaxed text-muted">${description}</p><code class="w-fit text-muted sm:justify-self-end">${key}</code></div>`,
     )
     .join('');
   return layout({
@@ -72,7 +72,7 @@ export function home(version, release) {
     <div class="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Select</span><span><kbd>Esc</kbd> Close</span></div>
   </div>
 </section>
-<section class="mt-20" id="features"><div class="mb-7 flex flex-wrap items-end justify-between gap-3"><h2 class="text-3xl font-semibold tracking-tight">Everything within reach.</h2><a href="./guide/" class="flex items-center gap-2 text-sm font-medium text-accent hover:underline">Full feature guide ${arrow}</a></div>${featureRows}</section>
+<section class="mt-20" id="features"><div class="mb-7 flex flex-wrap items-end justify-between gap-3"><h2 class="text-3xl font-semibold tracking-tight">Everything within reach.</h2><a href="./guide/" class="flex items-center gap-2 text-sm font-medium text-accent hover:underline">Full feature guide ${arrow}</a></div><div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_auto] sm:gap-x-5">${featureRows}</div></section>
 <section class="mt-16 border-t border-line pt-10"><div class="flex flex-wrap items-center justify-between gap-4"><h2 class="text-2xl font-semibold tracking-tight">What’s new in v${version}</h2><a href="./changelog/" class="flex items-center gap-2 text-sm text-accent hover:underline">Version history ${arrow}</a></div><div class="doc mt-4 max-w-3xl">${markdown(release)}</div></section>
 <section class="mt-12 flex flex-wrap items-center justify-between gap-5 border-t border-line pt-8"><div><h2 class="text-xl font-semibold">Keep your tabs within reach.</h2><p class="mt-1 text-sm text-muted">No account, backend or analytics in the extension.</p></div><a class="button button-primary" href="${store}">Install Spot Tab ${external}</a></section>
 <dialog id="demo" aria-label="Spot Tab demo — sample data">

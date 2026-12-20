@@ -14,6 +14,7 @@ for (const path of paths) {
   const file = resolve(out, path);
   const html = await readFile(file, 'utf8');
   assert.ok(html.includes('v' + version), path + ' version');
+  assert.match(html, /href="https:\/\/shaktiranjan\.dev\/">Shakti Ranjan Debata<\/a>/);
   for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|#|mailto:)/.test(link)) continue;
     let destination = resolve(dirname(file), link.split(/[?#]/)[0]);

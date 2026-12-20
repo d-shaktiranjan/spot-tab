@@ -18,6 +18,15 @@ try {
     await route.fulfill({ contentType: types[ext], body: await readFile(path) });
   });
   await page.goto('https://spot-tab.test/');
+  for (const width of [1440, 716]) {
+    await page.setViewportSize({ width, height: 900 });
+    const positions = await page.locator('#features h3 + p').evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().left),
+    );
+    assert.ok(positions.length > 0 && positions.every((left) => left === positions[0]));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await page.getByRole('link', { name: 'Shakti Ranjan Debata' }).getAttribute('href'), 'https://shaktiranjan.dev/');
   const preview = page.frameLocator('#demo-preview');
   await preview.locator('.result.active').waitFor();
   const previewStyle = await preview.locator('.result.active').evaluate((row) => {
