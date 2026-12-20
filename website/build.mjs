@@ -15,6 +15,13 @@ const changelog = await read('CHANGELOG.md');
 const releases = changelog.split(/^## /m).slice(1);
 const latest = releases.find((release) => release.split('\n', 1)[0].trim() === version);
 if (!latest) throw new Error('Missing changelog entry for ' + version);
+const releaseHistory = releases.map((release) => {
+  const content = markdown('## ' + release);
+  const heading = release === latest
+    ? content.replace('<h2>', '<h2 class="flex items-center gap-3">').replace('</h2>', '<span class="rounded-control border border-line bg-panel px-2 py-1 text-xs font-medium text-muted">Latest</span></h2>')
+    : content;
+  return '<article>' + heading + '</article>';
+}).join('');
 const about = await read('src/html/about.html');
 const guide = about.match(/<nav class="page-nav"[\s\S]+?<\/nav>/)?.[0] + about.match(/<section class="page-section"[\s\S]+?(?=<\/main>)/)?.[0];
 if (!guide.includes('Getting started')) throw new Error('Missing extension guide');
@@ -43,7 +50,7 @@ const guideContent = guide.replace(/href="settings\.html(?:#.*?)?"/g, 'href="#br
 const pages = {
   'index.html': home(version),
   'guide/index.html': documentPage('How to use Spot Tab', version, 'Guide', guideContent),
-  'changelog/index.html': documentPage('Version history', version, 'Changelog', '<div class="release-history">' + releases.map((release) => '<article>' + markdown('## ' + release) + '</article>').join('') + '</div>'),
+  'changelog/index.html': documentPage('Version history', version, 'Changelog', '<div class="release-history">' + releaseHistory + '</div>'),
   'contributors/index.html': contributorsPage(version),
   'privacy/index.html': documentPage('Privacy policy', version, 'Privacy', markdown(await read('PRIVACY.md'))),
 };
