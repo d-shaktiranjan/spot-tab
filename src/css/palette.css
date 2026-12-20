@@ -194,7 +194,7 @@ button:focus-visible,
   font-size: 12px;
 }
 
-.path.launch-host {
+.path.search-pill {
   border-radius: 999px;
   padding-inline: 10px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);

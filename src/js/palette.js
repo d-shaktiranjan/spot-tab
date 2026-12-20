@@ -48,7 +48,7 @@ let tabs = [];
 let previousTab;
 let groups = [];
 let visibleWindows = new Set();
-let launchKey = '';
+let activePrefix = '';
 let keywords = defaultPreferences.keywords;
 let isBrave = false;
 let entries = [];
@@ -156,10 +156,11 @@ function enterStep(
   title,
   placeholder,
   getRows,
-  { emptyText = 'No results', initialQuery = '', kind } = {},
+  { emptyText = 'No results', initialQuery = '', kind, filter } = {},
 ) {
   steps.push({
     kind,
+    filter,
     title,
     placeholder,
     getRows,
@@ -494,24 +495,29 @@ function paletteCommands() {
   ];
 }
 
+function filterPlaceholder({ resultType }) {
+  return `Find ${resultType === 'action' ? 'an' : 'a'} ${resultType}…`;
+}
+
 function filterSuggestions(query) {
   const input = query.toLowerCase();
   if (!input) return [];
 
   const suggestions = searchFilters
     .filter(({ scope, prefix }) => input === scope || prefix.startsWith(input))
-    .map(({ scope, prefix, description, resultType }) => {
-      const article = resultType === 'action' ? 'an' : 'a';
+    .map((filter) => {
+      const { scope, prefix, description, resultType } = filter;
       return command(
         prefix,
         description,
         () =>
           enterStep(
             prefix,
-            `Find ${article} ${resultType}…`,
+            filterPlaceholder(filter),
             (query) => currentRows({ scope, query }),
             {
               emptyText: `No matching ${resultType}s`,
+              filter,
               kind: scope === 'tab' || scope === 'ref' ? 'tab-search' : undefined,
             },
           ),
@@ -658,7 +664,11 @@ function tabActions(entry) {
 }
 
 function startBatchSelection() {
-  const { scope, query } = parseSearch(search.value);
+  const input =
+    !steps.length && activePrefix.startsWith(':')
+      ? `${activePrefix} ${search.value}`
+      : search.value;
+  const { scope, query } = parseSearch(input);
   enterStep(
     'Select tabs',
     'Find tabs to select…',
@@ -1141,7 +1151,7 @@ function openDestination(action, groupId) {
 function render(index = 0) {
   const step = steps.at(-1);
   previousTab = findPreviousTab();
-  const input = launchKey ? `${launchKey} ${search.value}` : search.value;
+  const input = activePrefix ? `${activePrefix} ${search.value}` : search.value;
   const mainSearch = step ? null : parseSearch(input);
   const choosingTabs = step?.kind === 'batch-tabs';
   const choosingAction = step?.kind === 'batch-actions';
@@ -1157,12 +1167,20 @@ function render(index = 0) {
   batchFooter.hidden = !choosingTabs;
   if (choosingTabs) results.setAttribute('aria-multiselectable', 'true');
   else results.removeAttribute('aria-multiselectable');
-  const host = mainSearch && launchKey ? launchHost(mainSearch) : '';
-  path.hidden = !step && !host;
-  path.classList.toggle('launch-host', Boolean(host));
-  path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? host);
+  const activeFilter =
+    step?.filter ??
+    (mainSearch && activePrefix
+      ? searchFilters.find(({ scope }) => scope === mainSearch.scope)
+      : undefined);
+  const prefixLabel =
+    mainSearch && activePrefix ? (activeFilter?.prefix ?? launchHost(mainSearch)) : '';
+  path.hidden = !step && !prefixLabel;
+  path.classList.toggle('search-pill', Boolean(activeFilter || prefixLabel));
+  path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? prefixLabel);
   path.title = path.textContent;
-  search.placeholder = step?.placeholder ?? (host ? 'Search…' : mainPlaceholder);
+  search.placeholder =
+    step?.placeholder ??
+    (activeFilter ? filterPlaceholder(activeFilter) : prefixLabel ? 'Search…' : mainPlaceholder);
   entries = step ? step.getRows(search.value) : currentRows(mainSearch);
   const groupTags = preferences.showGroupTag
     ? new Map(
@@ -1238,11 +1256,14 @@ async function runResult(run) {
 }
 
 search.addEventListener('input', (event) => {
-  if (!steps.length && !launchKey && !event.isComposing) {
+  if (!steps.length && !activePrefix && !event.isComposing) {
     const prefix = search.value.match(/^\s*(\S+)\s+/);
-    if (prefix && launchHost(parseSearch(search.value))) {
-      launchKey = prefix[1];
-      search.setRangeText('', 0, prefix[0].length, 'preserve');
+    if (prefix) {
+      const parsed = parseSearch(search.value);
+      if (parsed.scope || launchHost(parsed)) {
+        activePrefix = prefix[1];
+        search.setRangeText('', 0, prefix[0].length, 'preserve');
+      }
     }
   }
   status();
@@ -1257,11 +1278,15 @@ batchActions.addEventListener('click', openBatchActions);
 document.addEventListener('keydown', (event) => {
   if (event.isComposing || busy) return;
   if (
-    launchKey && !steps.length && event.target === search &&
-    event.key === 'Backspace' && search.selectionEnd === 0
+    activePrefix &&
+    !steps.length &&
+    event.target === search &&
+    event.key === 'Backspace' &&
+    search.selectionEnd === 0
   ) {
     event.preventDefault();
-    launchKey = '';
+    activePrefix = '';
+    status();
     render();
     return;
   }
