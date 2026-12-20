@@ -84,6 +84,27 @@ try {
     assert.equal(await page.locator('h1').isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
+  await page.goto('https://spot-tab.test/contributors/');
+  for (const [id, label, subject, body] of [
+    ['testing', 'Join testing', 'Spot Tab – Testing contribution', 'Availability for testing:'],
+    ['feedback', 'Send feedback', 'Spot Tab – Feedback', 'Feedback or suggestion:'],
+  ]) {
+    const section = page.locator('#' + id);
+    const template = section.locator('details');
+    const toggle = template.locator('summary');
+    const email = new URL(await section.getByRole('link', { name: label }).getAttribute('href'));
+    assert.equal(email.pathname, 'debatashaktiranjan@gmail.com');
+    assert.equal(email.searchParams.get('subject'), subject);
+    assert.ok(email.searchParams.get('body').includes(body));
+    assert.equal(await template.locator('pre').isVisible(), false);
+    await toggle.focus();
+    await toggle.press('Enter');
+    assert.equal(await template.locator('pre').isVisible(), true);
+    assert.equal(await template.locator('pre').textContent(), email.searchParams.get('body'));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await toggle.press('Space');
+    assert.equal(await template.locator('pre').isVisible(), false);
+  }
   assert.deepEqual(errors, []);
   console.log('Browser checks passed: demo, filters, batch actions, reset, mobile layout and documents.');
 } finally {

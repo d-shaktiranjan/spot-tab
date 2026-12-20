@@ -98,11 +98,14 @@ function emailHref({ address, subject, body }) {
 }
 
 function emailTemplate(email, buttonLabel) {
-  return `<div class="mt-5 rounded-control border border-line bg-panel p-4">
+  return `<a class="button button-primary mt-2 no-underline! text-canvas!" href="${emailHref(email)}">${escapeHtml(buttonLabel)} ${external}</a>
+      <details class="mt-3">
+        <summary class="w-fit cursor-pointer text-sm text-muted hover:text-ink">View email template</summary>
+        <div class="mt-3 rounded-control border border-line bg-panel p-4">
         <p class="text-sm"><strong>Subject:</strong> ${escapeHtml(email.subject)}</p>
         <pre class="mt-3 whitespace-pre-wrap wrap-break-word font-sans text-sm leading-relaxed text-ink">${escapeHtml(email.body)}</pre>
-      </div>
-      <a class="button button-primary mt-4 no-underline! text-canvas!" href="${emailHref(email)}">${escapeHtml(buttonLabel)} ${external}</a>`;
+        </div>
+      </details>`;
 }
 
 export function contributorsPage(version) {
@@ -114,26 +117,26 @@ export function contributorsPage(version) {
     'Contributors',
     version,
     'Contributors',
-    `<p>Spot Tab is an open-source project. Thank you to everyone who helps make it better through code, testing, feedback and documentation.</p>
+    `<p>Spot Tab is open source. Thank you to everyone who helps improve it through code, testing, feedback and documentation.</p>
     <h2>With thanks</h2>
     ${credits}
-    <p>As more people contribute, we’ll recognize their work here. See the <a href="${github}/graphs/contributors">GitHub contributor history</a> for code contributions.</p>
-    <section id="testing">
-      <h2>Help us test Spot Tab</h2>
-      <p>We’re looking for active testers who can use Spot Tab in their everyday browsing, try new features, report bugs and share reproducible feedback across browsers and operating systems. You don’t need to be a developer to help.</p>
-      <p>If you’re interested, email <a href="${emailHref(testingEmail)}">${escapeHtml(testingEmail.address)}</a> with a short introduction. You can use the template below.</p>
-      ${emailTemplate(testingEmail, 'Email to join testing')}
+    <p>Future contributors will be recognized here. See also the <a href="${github}/graphs/contributors">GitHub contributor history</a>.</p>
+    <h2>Ways to contribute</h2>
+    <p>For testing and feedback, contact <a class="wrap-break-word" href="mailto:${escapeHtml(testingEmail.address)}">${escapeHtml(testingEmail.address)}</a>.</p>
+    <section id="testing" class="border-t border-line py-4">
+      <h3 class="mt-0! text-base">Testing</h3>
+      <p>We’re looking for active testers to use Spot Tab daily, try new features and report bugs across browsers and operating systems. No coding experience needed.</p>
+      ${emailTemplate(testingEmail, 'Join testing')}
     </section>
-    <section id="feedback">
-      <h2>Share your feedback</h2>
-      <p>Have a feature request, design suggestion, bug report or feedback about your experience with Spot Tab? We’d love to hear from you, even if you don’t want to become a regular tester.</p>
-      <p>Send your feedback to <a href="${emailHref(feedbackEmail)}">${escapeHtml(feedbackEmail.address)}</a>. Include screenshots if helpful, but avoid sharing personal information or private tab URLs.</p>
+    <section id="feedback" class="border-t border-line py-4">
+      <h3 class="mt-0! text-base">Feedback</h3>
+      <p>Share feature requests, design suggestions or bug reports. Screenshots are welcome, but avoid sharing personal information or private tab URLs.</p>
       ${emailTemplate(feedbackEmail, 'Send feedback')}
     </section>
-    <section id="development">
-      <h2>Contribute to development</h2>
-      <p>Want to work on the code? The GitHub repository is open for contributions. Explore the source, report issues, propose improvements, or fork the project and submit a pull request. Start with the <a href="${github}/blob/main/CONTRIBUTING.md">contribution guide</a>.</p>
-      <div class="mt-5 flex flex-wrap gap-3"><a class="button button-secondary no-underline!" href="${github}">Explore GitHub ${external}</a><a class="button button-secondary no-underline!" href="${github}/issues">View issues ${external}</a></div>
+    <section id="development" class="border-t border-line py-4">
+      <h3 class="mt-0! text-base">Development</h3>
+      <p>Explore the source, report issues or submit a pull request. Start with the <a href="${github}/blob/main/CONTRIBUTING.md">contribution guide</a>.</p>
+      <div class="mt-2 flex flex-wrap gap-3"><a class="button button-secondary no-underline!" href="${github}">Explore GitHub ${external}</a><a class="button button-secondary no-underline!" href="${github}/issues">View issues ${external}</a></div>
     </section>`,
   );
 }
