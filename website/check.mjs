@@ -16,7 +16,7 @@ for (const path of paths) {
   assert.ok(html.includes('v' + version), path + ' version');
   for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|#|mailto:)/.test(link)) continue;
-    let destination = resolve(dirname(file), link.split('#')[0]);
+    let destination = resolve(dirname(file), link.split(/[?#]/)[0]);
     if ((await stat(destination)).isDirectory()) destination = resolve(destination, 'index.html');
     assert.ok((await stat(destination)).isFile(), path + ': ' + link);
   }
@@ -36,5 +36,13 @@ const { scope, query } = parseSearch(':tab node');
 assert.equal(scope, 'tab');
 assert.deepEqual(findTabs(sampleTabs, query).map(({ title }) => title), ['Node.js documentation']);
 const css = await readFile(resolve(out, 'assets/site.css'), 'utf8');
-for (const selector of ['.max-w-5xl', '.button-primary', '.demo-row', '.hidden']) assert.ok(css.includes(selector));
+for (const selector of ['.max-w-5xl', '.button-primary', '.palette-frame']) assert.ok(css.includes(selector));
+const demoHtml = await readFile(resolve(out, 'demo/html/palette.html'), 'utf8');
+const extensionHtml = await readFile(resolve(root, '../src/html/palette.html'), 'utf8');
+assert.equal(demoHtml, extensionHtml.replace('../js/palette.js', '../js/demo.mjs'));
+const extensionCss = await readFile(resolve(root, '../src/css/palette.css'), 'utf8');
+assert.equal(await readFile(resolve(out, 'demo/css/palette.css'), 'utf8'), extensionCss);
+assert.equal(await readFile(resolve(out, 'demo/js/palette-results.js'), 'utf8'), await readFile(resolve(root, '../src/js/palette-results.js'), 'utf8'));
+assert.match(home, /id="demo-preview"[^>]*src="\.\/demo\/html\/palette\.html\?preview=1"/);
+assert.match(home, /id="demo-frame"[^>]*data-src="\.\/demo\/html\/palette\.html"/);
 console.log('Website checks passed: all pages, links, version, content, CSS and sample search.');

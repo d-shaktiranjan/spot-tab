@@ -14,7 +14,7 @@ function faviconFor(tab, isBrave) {
   return { url: url.href, tint: browserPage && !tab.favIconUrl };
 }
 
-function makeIcon(entry, isBrave) {
+function makeIcon(entry, isBrave, resolveFavicon) {
   const mark = document.createElement('span');
   mark.className = 'mark';
   mark.textContent = entry.icon || (entry.tab ? '▣' : '›');
@@ -26,7 +26,7 @@ function makeIcon(entry, isBrave) {
     swatch.style.backgroundColor = entry.swatch;
     mark.replaceChildren(swatch);
   }
-  const favicon = faviconFor(entry.tab, isBrave);
+  const favicon = resolveFavicon(entry.tab, isBrave);
   if (favicon) {
     const image = document.createElement('img');
     image.alt = '';
@@ -48,7 +48,7 @@ function makeIcon(entry, isBrave) {
   return mark;
 }
 
-export function makeResultRow(entry, index, tabStatus, isBrave, groupTag, checked) {
+export function makeResultRow(entry, index, tabStatus, isBrave, groupTag, checked, resolveFavicon = faviconFor) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
   if (entry.filterSuggestion) row.classList.add('filter-suggestion');
@@ -72,7 +72,7 @@ export function makeResultRow(entry, index, tabStatus, isBrave, groupTag, checke
   hint.className = 'result-hint';
   hint.textContent = '↵';
   hint.setAttribute('aria-hidden', 'true');
-  if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave));
+  if (!entry.filterSuggestion) row.append(makeIcon(entry, isBrave, resolveFavicon));
   row.append(text);
   if (entry.tab?.pinned) {
     const pin = document.createElement('span');

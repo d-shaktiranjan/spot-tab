@@ -6,6 +6,9 @@ on:
     paths:
       - 'website/**'
       - 'src/html/about.html'
+      - 'src/html/palette.html'
+      - 'src/css/palette.css'
+      - 'src/js/palette-results.js'
       - 'src/js/search.js'
       - 'src/js/preferences.js'
       - 'src/icons/spot-*.png'
@@ -18,6 +21,9 @@ on:
     paths:
       - 'website/**'
       - 'src/html/about.html'
+      - 'src/html/palette.html'
+      - 'src/css/palette.css'
+      - 'src/js/palette-results.js'
       - 'src/js/search.js'
       - 'src/js/preferences.js'
       - 'src/icons/spot-*.png'

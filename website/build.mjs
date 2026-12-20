@@ -39,7 +39,7 @@ const compiler = await compile(css, {
   },
 });
 const candidates = new Set();
-for (const source of [...Object.values(pages), await readFile(resolve(root, 'src/demo.mjs'), 'utf8')]) {
+for (const source of [...Object.values(pages), await readFile(resolve(root, 'src/demo-host.mjs'), 'utf8')]) {
   for (const match of source.matchAll(/(?:class|className)\s*=\s*["']([^"']+)["']/g)) {
     for (const candidate of match[1].split(/\s+/)) candidates.add(candidate);
   }
@@ -51,8 +51,14 @@ for (const [path, page] of Object.entries(pages)) {
   await writeFile(resolve(out, path), page);
 }
 await writeFile(resolve(out, 'assets/site.css'), compiler.build([...candidates]));
-for (const path of ['demo.mjs', 'content.mjs']) await cp(resolve(root, 'src', path), resolve(out, 'assets', path));
-for (const path of ['search.js', 'preferences.js']) await cp(resolve(repo, 'src/js', path), resolve(out, 'assets', path));
+await cp(resolve(root, 'src/demo-host.mjs'), resolve(out, 'assets/demo-host.mjs'));
+for (const dir of ['html', 'css', 'js', 'icons']) await mkdir(resolve(out, 'demo', dir), { recursive: true });
+const palette = await read('src/html/palette.html');
+await writeFile(resolve(out, 'demo/html/palette.html'), palette.replace('../js/palette.js', '../js/demo.mjs'));
+await cp(resolve(repo, 'src/css/palette.css'), resolve(out, 'demo/css/palette.css'));
+for (const path of ['demo.mjs', 'content.mjs']) await cp(resolve(root, 'src', path), resolve(out, 'demo/js', path));
+for (const path of ['search.js', 'preferences.js', 'palette-results.js']) await cp(resolve(repo, 'src/js', path), resolve(out, 'demo/js', path));
+await cp(resolve(repo, 'src/icons/spot-32.png'), resolve(out, 'demo/icons/spot-32.png'));
 for (const size of [32, 48]) await cp(resolve(repo, 'src/icons', 'spot-' + size + '.png'), resolve(out, 'assets', 'spot-' + size + '.png'));
 await writeFile(resolve(out, '.nojekyll'), '');
 console.log('Built Spot Tab website v' + version);

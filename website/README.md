@@ -15,7 +15,7 @@ Open http://127.0.0.1:4321. Restart the command after editing source files to re
 
 Run the optional browser checks with `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium --no-shell` from the root, then `pnpm --dir website check:browser`.
 
-The site reads the installed version from `manifest.json`, the complete feature guide from `src/html/about.html`, release information from `CHANGELOG.md`, and the privacy policy from `PRIVACY.md`. The demo uses isolated, in-memory sample tabs and the extension's search helpers; it never accesses real tabs or sends data to a server.
+The site reads the installed version from `manifest.json`, the complete feature guide from `src/html/about.html`, release information from `CHANGELOG.md`, and the privacy policy from `PRIVACY.md`. The demo uses isolated, in-memory sample tabs and the extension's palette HTML, CSS, result renderer and search helpers in isolated frames; it never accesses real tabs or sends data to a server.
 
 ## Deploy
 
