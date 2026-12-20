@@ -160,14 +160,100 @@ describe('Palette navigation', () => {
     }
     await search.fill(':tab missing');
     assert.equal(await frame.locator('#message').textContent(), 'No matching tabs');
-    await search.fill(':tab Alpha');
+    await search.fill('Alpha');
     await search.press('Shift+Enter');
     await frame.locator('#path').waitFor();
     await search.press('Backspace');
-    assert.equal(await search.inputValue(), ':tab Alpha');
+    assert.equal(await search.inputValue(), 'Alpha');
+    assert.equal(await frame.locator('#path').innerText(), ':tab');
     await search.press('Escape');
     await done();
     assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BUTTON');
+  });
+
+  test('space activates filter pills and keeps subsequent searches scoped', async () => {
+    await groupBeta();
+    const { frame, search } = await open();
+    const pill = frame.locator('#path');
+    const titles = frame.locator('.result-title');
+    for (const [prefix, query, expected] of [
+      [':TAB', 'Alpha', 'Alpha'],
+      [':act', 'Copy clean URL', 'Copy clean URL'],
+      [':ref', 'Beta', 'Beta'],
+      [':gref', 'Work', 'Work'],
+    ]) {
+      await search.pressSequentially(prefix);
+      assert.ok(await pill.isHidden());
+      await search.press('Space');
+      assert.equal(await pill.innerText(), prefix.toLowerCase());
+      assert.equal(await search.inputValue(), '');
+      await search.pressSequentially(query);
+      assert.deepEqual(await titles.allTextContents(), [expected]);
+      await search.evaluate((input) => input.setSelectionRange(0, 0));
+      await search.press('Backspace');
+      assert.ok(await pill.isHidden());
+      assert.equal(await search.inputValue(), query);
+      await search.fill('');
+    }
+    await search.fill(':tab Beta');
+    await frame.locator('#batch-toggle').click();
+    assert.equal(await search.inputValue(), 'Beta');
+    await frame.locator('#batch-toggle').click();
+    assert.equal(await pill.innerText(), ':tab');
+    assert.equal(await search.inputValue(), 'Beta');
+    await search.fill('missing');
+    assert.equal(await search.inputValue(), 'missing');
+    assert.equal(await pill.innerText(), ':tab');
+    assert.equal(await frame.locator('#message').textContent(), 'No matching tabs');
+    await search.fill('');
+    await search.press('Backspace');
+    assert.ok(await pill.isHidden());
+    await search.fill(':tablet ');
+    assert.ok(await pill.isHidden());
+    await search.fill(':prev ');
+    assert.ok(await pill.isHidden());
+    assert.deepEqual(await frame.locator('.filter-suggestion code').allTextContents(), [':prev']);
+  });
+
+  test('suggested, selected and typed filters share the same pill styling', async () => {
+    const { frame, search, choose } = await open();
+    const pill = frame.locator('#path');
+    const pillStyle = (locator) =>
+      locator.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          radius: style.borderRadius,
+          padding: style.padding,
+          border: style.border,
+          background: style.backgroundColor,
+          fontFamily: style.fontFamily,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+        };
+      });
+    for (const [prefix, placeholder] of [
+      [':tab', 'Find a tab…'],
+      [':act', 'Find an action…'],
+      [':ref', 'Find a tab…'],
+      [':gref', 'Find a group…'],
+    ]) {
+      await search.fill(':');
+      const suggestion = frame.locator('#results').getByText(prefix, { exact: true });
+      const expectedStyle = await pillStyle(suggestion);
+      assert.equal(expectedStyle.radius, '6px');
+      await choose(prefix);
+      const selectedClass = await pill.getAttribute('class');
+      assert.ok(selectedClass.split(' ').includes('search-pill'));
+      assert.deepEqual(await pillStyle(pill), expectedStyle);
+      assert.equal(await search.getAttribute('placeholder'), placeholder);
+      await search.press('Backspace');
+      await search.fill(prefix + ' ');
+      assert.equal(await pill.innerText(), prefix);
+      assert.equal(await pill.getAttribute('class'), selectedClass);
+      assert.deepEqual(await pillStyle(pill), expectedStyle);
+      assert.equal(await search.getAttribute('placeholder'), placeholder);
+      await search.press('Backspace');
+    }
   });
 
   test('right click offers tab actions and Alt+Enter switches to the previous tab', async () => {
@@ -483,6 +569,10 @@ describe('Settings', () => {
     await search.fill('locals');
     assert.ok(await pill.isHidden());
     await search.fill(':tab local Destination');
+    assert.equal(await pill.innerText(), ':tab');
+    assert.equal(await search.inputValue(), 'local Destination');
+    await search.fill('');
+    await search.press('Backspace');
     assert.ok(await pill.isHidden());
     await search.fill('local Destination');
     assert.equal(await search.inputValue(), 'Destination');
@@ -672,7 +762,9 @@ describe('Bookmarks', () => {
     const { frame, search, choose } = await action('Show bookmarks');
     await frame.getByText('No saved bookmarks', { exact: true }).waitFor();
     await search.press('Escape');
-    await search.fill(':act Remove bookmark');
+    assert.equal(await frame.locator('#path').innerText(), ':act');
+    assert.equal(await search.inputValue(), 'Show bookmarks');
+    await search.fill('Remove bookmark');
     await choose('Remove bookmark');
     await frame.getByText('No bookmark for this URL.', { exact: true }).waitFor();
   });

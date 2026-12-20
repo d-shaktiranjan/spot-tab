@@ -10,6 +10,7 @@
   --muted: #d4d0d5;
   --line: rgb(255 255 255 / 12%);
   --accent: #ede8ef;
+  --control-radius: 6px;
   /* The palette's height range, in the overlay and the toolbar popup alike. */
   --palette-min-height: 110px;
   --palette-max-height: 404px;
@@ -150,7 +151,7 @@ button:focus-visible,
   flex: none;
   padding: 4px 9px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: rgb(255 255 255 / 8%);
   color: var(--accent);
   font-size: 12px;
@@ -186,18 +187,18 @@ button:focus-visible,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 4px 7px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: rgb(255 255 255 / 9%);
-  color: var(--accent);
-  font-size: 12px;
 }
 
-.path.launch-host {
-  border-radius: 999px;
-  padding-inline: 10px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+.path,
+.filter-suggestion .result-title {
+  padding: 2px 6px;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: var(--control-radius);
+  background: rgb(255 255 255 / 9%);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 560;
 }
 
 .results-viewport {
@@ -320,11 +321,6 @@ button:focus-visible,
 }
 .filter-suggestion .result-title {
   flex: none;
-  padding: 2px 6px;
-  border: 1px solid rgb(255 255 255 / 24%);
-  border-radius: 6px;
-  color: var(--accent);
-  font-size: 12px;
 }
 .filter-suggestion .result-subtitle {
   max-width: none;
@@ -368,7 +364,7 @@ button:focus-visible,
   flex: none;
   padding: 1px 5px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: rgb(255 255 255 / 8%);
   color: var(--accent);
   font-size: 10px;
@@ -449,14 +445,14 @@ button:focus-visible,
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: rgb(255 255 255 / 6%);
   color: inherit;
 }
 .small-button {
   padding: 7px 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   background: rgb(255 255 255 / 9%);
 }
 .small-button:hover {
@@ -532,7 +528,7 @@ button:focus-visible,
 .page-nav a {
   padding: 3px 9px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   color: var(--muted);
   font-size: 12px;
   text-decoration: none;
@@ -574,7 +570,7 @@ button:focus-visible,
 .extension-page kbd,
 .extension-page code {
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--control-radius);
   background: rgb(255 255 255 / 9%);
   color: var(--accent);
   white-space: nowrap;
