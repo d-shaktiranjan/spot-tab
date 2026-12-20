@@ -61,6 +61,7 @@ export function home(version) {
   <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted">Find open tabs, manage tab groups, run browser actions and launch sites from one command palette. Spend less time looking for tabs and more time working.</p>
   <div class="mt-8 flex flex-wrap gap-3"><a class="button button-primary" href="${store}">Install from Chrome Web Store ${external}</a><button id="try-demo" class="button button-secondary" type="button" data-open-demo>Try Spot Tab <kbd class="border-[#55515a]">⌘ ⇧ P</kbd></button></div>
   <p class="mt-4 text-sm text-muted">Also open with <kbd>Ctrl Shift P</kbd> on Windows and Linux.</p>
+  <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted"><strong class="text-ink">Shortcut not working?</strong> In Brave, <kbd>⌘ Shift P</kbd> may already be assigned to Quick Commands. <a class="text-ink underline" href="./guide/#shortcut-conflicts">Resolve the conflict or change Spot Tab’s shortcut.</a></p>
 </section>
 <section class="overflow-hidden rounded-xl border border-line bg-[#201f22]" aria-label="Spot Tab demo preview">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted"><span>Interactive preview</span><span>Sample tabs only</span></div>
