@@ -63,6 +63,7 @@ export function home(version) {
   <div class="mt-8 flex flex-wrap gap-3"><a class="button button-primary" href="${store}">Install from Chrome Web Store ${external}</a><button id="try-demo" class="button button-secondary" type="button" data-open-demo>Try Spot Tab <kbd class="border-[#55515a]">⌘ ⇧ P</kbd></button></div>
   <p class="mt-4 text-sm text-muted">Also open with <kbd>Ctrl Shift P</kbd> on Windows and Linux.</p>
   <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted"><strong class="text-ink">Shortcut not working?</strong> In Brave, <kbd>⌘ Shift P</kbd> may already be assigned to Quick Commands. <a class="text-ink underline" href="./guide/#shortcut-conflicts">Resolve the conflict or change Spot Tab’s shortcut.</a></p>
+  <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted"><strong class="text-ink">Why does the palette position change?</strong> Spot Tab uses a toolbar popup on protected browser pages, such as New Tab and browser Settings. <a class="text-ink underline" href="./guide/#palette-position">Learn why and how to always open it in the top-right.</a></p>
 </section>
 <section class="overflow-hidden rounded-xl border border-line bg-[#201f22]" aria-label="Spot Tab demo preview">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted"><span>Interactive preview</span><span>Sample tabs only</span></div>
