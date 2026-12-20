@@ -23,7 +23,7 @@ const guideContent = guide.replace(/href="settings\.html(?:#.*?)?"/g, 'href="#br
   .concat('<section><h2>Release notes</h2><p>After an update, Spot Tab opens What’s New. You can also search for it in the palette anytime. <a href="../changelog/">Read the full version history.</a></p></section>');
 
 const pages = {
-  'index.html': home(version, latest.slice(latest.indexOf('\n') + 1)),
+  'index.html': home(version),
   'guide/index.html': documentPage('How to use Spot Tab', version, 'Guide', guideContent),
   'changelog/index.html': documentPage('Version history', version, 'Changelog', '<div class="release-history">' + releases.map((release) => '<article>' + markdown('## ' + release) + '</article>').join('') + '</div>'),
   'privacy/index.html': documentPage('Privacy policy', version, 'Privacy', markdown(await read('PRIVACY.md'))),

@@ -1,4 +1,4 @@
-import { escapeHtml, features, github, markdown, store } from './content.mjs';
+import { escapeHtml, features, github, store } from './content.mjs';
 
 const arrow =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
@@ -43,7 +43,7 @@ export function layout({ title, version, page, body, base = './' }) {
 </body></html>`;
 }
 
-export function home(version, release) {
+export function home(version) {
   const featureRows = features
     .map(
       ([name, description, key]) =>
@@ -73,8 +73,6 @@ export function home(version, release) {
   </div>
 </section>
 <section class="mt-20" id="features"><div class="mb-7 flex flex-wrap items-end justify-between gap-3"><h2 class="text-3xl font-semibold tracking-tight">Everything within reach.</h2><a href="./guide/" class="flex items-center gap-2 text-sm font-medium text-accent hover:underline">Full feature guide ${arrow}</a></div><div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_auto] sm:gap-x-5">${featureRows}</div></section>
-<section class="mt-16 border-t border-line pt-10"><div class="flex flex-wrap items-center justify-between gap-4"><h2 class="text-2xl font-semibold tracking-tight">What’s new in v${version}</h2><a href="./changelog/" class="flex items-center gap-2 text-sm text-accent hover:underline">Version history ${arrow}</a></div><div class="doc mt-4 max-w-3xl">${markdown(release)}</div></section>
-<section class="mt-12 flex flex-wrap items-center justify-between gap-5 border-t border-line pt-8"><div><h2 class="text-xl font-semibold">Keep your tabs within reach.</h2><p class="mt-1 text-sm text-muted">No account, backend or analytics in the extension.</p></div><a class="button button-primary" href="${store}">Install Spot Tab ${external}</a></section>
 <dialog id="demo" aria-label="Spot Tab demo — sample data">
   <iframe id="demo-frame" class="palette-frame" data-src="./demo/html/palette.html" title="Interactive Spot Tab demo"></iframe>
 </dialog><script type="module" src="./assets/demo-host.mjs"></script>`,

@@ -25,6 +25,7 @@ for (const path of paths) {
 const home = await readFile(resolve(out, 'index.html'), 'utf8');
 assert.match(home, /<dialog id="demo"/);
 assert.match(home, /data-open-demo/);
+assert.doesNotMatch(home, /What’s new in v|Keep your tabs within reach\./);
 assert.match(home, /chromewebstore\.google\.com/);
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
 for (const filter of [':tab', ':act', ':ref', ':gref', ':prev']) assert.ok(guide.includes(filter));
