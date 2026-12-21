@@ -38,6 +38,11 @@ try {
   assert.equal(await page.getByRole('link', { name: 'Shakti Ranjan Debata' }).getAttribute('href'), 'https://shaktiranjan.dev/');
   const preview = page.frameLocator('#demo-preview');
   await preview.locator('.result.active').waitFor();
+  assert.equal(await preview.locator('.palette').evaluate((palette) => palette.inert), true);
+  await page.locator('.demo-preview').click();
+  assert.equal(await page.locator('#demo').evaluate((dialog) => dialog.open), false);
+  assert.equal(await preview.locator('#tab-count').innerText(), '7 tabs');
+  assert.equal(await preview.locator('#search').inputValue(), '');
   const previewStyle = await preview.locator('.result.active').evaluate((row) => {
     const style = getComputedStyle(row);
     return { font: style.font, radius: style.borderRadius, height: style.minHeight, padding: style.padding, background: style.backgroundColor };
@@ -47,6 +52,7 @@ try {
   const demo = page.frameLocator('#demo-frame');
   const search = demo.getByRole('combobox');
   await search.waitFor();
+  assert.equal(await demo.locator('.palette').evaluate((palette) => palette.inert), false);
   const demoStyle = await demo.locator('.result.active').evaluate((row) => {
     const style = getComputedStyle(row);
     return { font: style.font, radius: style.borderRadius, height: style.minHeight, padding: style.padding, background: style.backgroundColor };

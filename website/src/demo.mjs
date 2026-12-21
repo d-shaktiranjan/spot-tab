@@ -233,6 +233,7 @@ function batchAction() {
 }
 
 reset();
+palette.inert = preview;
 palette.hidden = false;
 const observer = new ResizeObserver(reportSize);
 observer.observe(results);
@@ -241,46 +242,47 @@ reportSize();
 window.addEventListener('message', (event) => {
   if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'spot-tab-demo-measure') reportSize();
 });
-if (!preview) search.focus();
-selectButton.addEventListener('click', () => {
-  if (batch || target) back();
-  else batchAction();
+if (!preview) {
   search.focus();
-});
-batchActions.addEventListener('click', batchAction);
-search.addEventListener('input', () => {
-  announce('');
-  if (!scope && !target && !batch && !group) {
-    const prefix = search.value.match(/^\s*(:tab|:act|:ref|:gref)\s+/i);
-    if (prefix) { scope = prefix[1].slice(1).toLowerCase(); search.value = search.value.slice(prefix[0].length); }
-  }
-  render();
-});
-results.addEventListener('mousedown', (event) => event.preventDefault());
-results.addEventListener('click', (event) => {
-  const row = event.target.closest('[data-index]');
-  if (row) { rows[Number(row.dataset.index)]?.run(); search.focus(); }
-});
-results.addEventListener('contextmenu', (event) => {
-  const row = event.target.closest('[data-index]');
-  const tab = row && rows[Number(row.dataset.index)]?.tab;
-  if (tab) { event.preventDefault(); target = [tab.id]; search.value = ''; render(); search.focus(); }
-});
-document.addEventListener('keydown', (event) => {
-  if (preview) return;
-  if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p') { event.preventDefault(); close(); return; }
-  if (event.key === 'Escape') { event.preventDefault(); back(); return; }
-  if (event.target !== search) return;
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || (event.ctrlKey && ['n', 'p'].includes(event.key.toLowerCase()))) {
-    event.preventDefault(); select(selected + (event.key === 'ArrowDown' || event.key.toLowerCase() === 'n' ? 1 : -1), true);
-  } else if (event.key === 'Enter') {
-    event.preventDefault();
-    if (event.shiftKey && batch) batchAction();
-    else if (event.shiftKey && rows[selected]?.tab) { target = [rows[selected].tab.id]; search.value = ''; render(); }
-    else if (event.altKey) { const tab = tabs.find(({ id }) => id === previous); if (tab) switchTab(tab); }
-    else rows[selected]?.run();
-  } else if (event.key === 'Backspace' && search.selectionEnd === 0 && (scope || target || batch || group)) {
-    event.preventDefault();
-    if (scope && !target && !batch && !group) { scope = ''; render(); } else back();
-  }
-});
+  selectButton.addEventListener('click', () => {
+    if (batch || target) back();
+    else batchAction();
+    search.focus();
+  });
+  batchActions.addEventListener('click', batchAction);
+  search.addEventListener('input', () => {
+    announce('');
+    if (!scope && !target && !batch && !group) {
+      const prefix = search.value.match(/^\s*(:tab|:act|:ref|:gref)\s+/i);
+      if (prefix) { scope = prefix[1].slice(1).toLowerCase(); search.value = search.value.slice(prefix[0].length); }
+    }
+    render();
+  });
+  results.addEventListener('mousedown', (event) => event.preventDefault());
+  results.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-index]');
+    if (row) { rows[Number(row.dataset.index)]?.run(); search.focus(); }
+  });
+  results.addEventListener('contextmenu', (event) => {
+    const row = event.target.closest('[data-index]');
+    const tab = row && rows[Number(row.dataset.index)]?.tab;
+    if (tab) { event.preventDefault(); target = [tab.id]; search.value = ''; render(); search.focus(); }
+  });
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p') { event.preventDefault(); close(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); back(); return; }
+    if (event.target !== search) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || (event.ctrlKey && ['n', 'p'].includes(event.key.toLowerCase()))) {
+      event.preventDefault(); select(selected + (event.key === 'ArrowDown' || event.key.toLowerCase() === 'n' ? 1 : -1), true);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (event.shiftKey && batch) batchAction();
+      else if (event.shiftKey && rows[selected]?.tab) { target = [rows[selected].tab.id]; search.value = ''; render(); }
+      else if (event.altKey) { const tab = tabs.find(({ id }) => id === previous); if (tab) switchTab(tab); }
+      else rows[selected]?.run();
+    } else if (event.key === 'Backspace' && search.selectionEnd === 0 && (scope || target || batch || group)) {
+      event.preventDefault();
+      if (scope && !target && !batch && !group) { scope = ''; render(); } else back();
+    }
+  });
+}

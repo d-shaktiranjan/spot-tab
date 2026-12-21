@@ -30,7 +30,11 @@ for (const path of paths) {
 }
 const home = await readFile(resolve(out, 'index.html'), 'utf8');
 assert.match(home, /<dialog id="demo"/);
-assert.match(home, /data-open-demo/);
+assert.match(home, /id="try-demo"[^>]*data-open-demo/);
+assert.equal([...home.matchAll(/data-open-demo/g)].length, 1);
+assert.match(home, /Read-only preview/);
+assert.match(home, /id="demo-preview"[^>]*\binert\b/);
+assert.doesNotMatch(home, /preview-trigger|Interactive preview/);
 assert.doesNotMatch(home, /What’s new in v|Keep your tabs within reach\./);
 assert.match(home, /chromewebstore\.google\.com/);
 assert.doesNotMatch(

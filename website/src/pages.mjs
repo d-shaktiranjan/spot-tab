@@ -64,13 +64,11 @@ export function home(version) {
   <p class="mt-4 text-sm text-muted">Also open with <kbd>Ctrl Shift P</kbd> on Windows and Linux.</p>
 </section>
 <section class="overflow-hidden rounded-xl border border-line bg-[#201f22]" aria-label="Spot Tab demo preview">
-  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted"><span>Interactive preview</span><span>Sample tabs only</span></div>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted"><span>Read-only preview</span><span>Sample tabs only</span></div>
   <div class="px-3 py-8 sm:py-12">
     <div class="demo-preview">
-      <iframe id="demo-preview" class="palette-frame" src="./demo/html/palette.html?preview=1" title="Spot Tab palette preview" tabindex="-1" aria-hidden="true"></iframe>
-      <button type="button" data-open-demo class="preview-trigger" aria-label="Open interactive Spot Tab demo"></button>
+      <iframe id="demo-preview" class="palette-frame" src="./demo/html/palette.html?preview=1" title="Spot Tab palette preview" tabindex="-1" aria-hidden="true" inert></iframe>
     </div>
-    <div class="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Select</span><span><kbd>Esc</kbd> Close</span></div>
   </div>
 </section>
 <section class="mt-20" id="features"><div class="mb-7 flex flex-wrap items-end justify-between gap-3"><h2 class="text-3xl font-semibold tracking-tight">Everything within reach.</h2><a href="./guide/" class="flex items-center gap-2 text-sm font-medium text-accent hover:underline">Full feature guide ${arrow}</a></div><div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_auto] sm:gap-x-5">${featureRows}</div></section>
