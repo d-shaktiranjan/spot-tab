@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
-const types = {
+const contentTypes = {
   html: 'text/html; charset=utf-8',
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
@@ -12,22 +12,33 @@ const types = {
   png: 'image/png',
 };
 const port = Number(process.env.PORT || 4321);
-createServer(async (req, res) => {
+
+async function resolveFile(url) {
+  const pathname = decodeURIComponent(new URL(url, 'http://localhost').pathname);
+  const path = resolve(root, '.' + pathname);
+  const directory = resolve(root);
+
+  if (path !== directory && !path.startsWith(directory + sep)) {
+    throw new Error('Invalid path');
+  }
+
+  return (await stat(path)).isDirectory() ? resolve(path, 'index.html') : path;
+}
+
+async function serve(req, res) {
   try {
-    let path = resolve(
-      root,
-      '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname),
-    );
-    if (path !== resolve(root) && !path.startsWith(resolve(root) + sep))
-      throw new Error('Invalid path');
-    if ((await stat(path)).isDirectory()) path = resolve(path, 'index.html');
+    const path = await resolveFile(req.url);
     const body = await readFile(path);
     res.writeHead(200, {
-      'Content-Type': types[path.split('.').pop()] || 'application/octet-stream',
+      'Content-Type': contentTypes[extname(path).slice(1)] || 'application/octet-stream',
     });
     res.end(body);
   } catch {
     res.writeHead(404);
     res.end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log('Spot Tab website: http://127.0.0.1:' + port));
+}
+
+createServer(serve).listen(port, '127.0.0.1', () => {
+  console.log('Spot Tab website: http://127.0.0.1:' + port);
+});

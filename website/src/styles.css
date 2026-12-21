@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-canvas: #1c1b1d;
@@ -11,40 +11,138 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--color-canvas); color: var(--color-ink); }
-  html { scroll-behavior: smooth; }
-  body { min-width: 320px; }
-  ::selection { background: #ded5e3; color: #1c1b1d; }
-  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
-  button { cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: .5; }
-  a { text-underline-offset: 4px; }
-  kbd, code { border: 1px solid var(--color-line); border-radius: 6px; background: #ffffff09; padding: 2px 6px; font-size: .88em; white-space: nowrap; }
+  :root {
+    color-scheme: dark;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    min-width: 320px;
+  }
+  ::selection {
+    background: #ded5e3;
+    color: #1c1b1d;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  a {
+    text-underline-offset: 4px;
+  }
+  kbd,
+  code {
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background: #ffffff09;
+    padding: 2px 6px;
+    font-size: 0.88em;
+    white-space: nowrap;
+  }
 }
 
 @layer components {
-  .button { @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-3 text-sm font-semibold transition-colors; }
-  .button-primary { @apply bg-accent text-canvas hover:bg-white; }
-  .button-secondary { @apply border border-line bg-panel text-ink hover:bg-[#343237]; }
-  .nav-link { @apply text-sm text-muted hover:text-ink; }
-  .nav-link[aria-current="page"] { @apply text-ink; }
-  .doc { color: var(--color-muted); font-size: 15px; line-height: 1.75; }
-  .doc h2 { color: var(--color-ink); font-size: 25px; line-height: 1.25; font-weight: 650; margin: 3rem 0 1rem; scroll-margin-top: 24px; }
-  .doc h3 { color: var(--color-ink); font-weight: 600; margin: 1.5rem 0 .5rem; }
-  .doc p { margin: .8rem 0; }
-  .doc ul { list-style: disc; margin: .75rem 0 1.5rem; padding-left: 1.3rem; }
-  .doc li { padding-left: .3rem; margin: .5rem 0; }
-  .doc a { color: var(--color-ink); text-decoration: underline; }
-  .doc strong, .doc dt { color: var(--color-ink); font-weight: 600; }
-  .doc dl > div { border-top: 1px solid var(--color-line); padding: 15px 0; }
-  .doc dd { margin: 4px 0 0; }
-  .doc kbd, .doc code { white-space: normal; overflow-wrap: anywhere; }
-  .doc .table-wrap { overflow-x: auto; }
-  .doc table { width: 100%; border-collapse: collapse; text-align: left; }
-  .doc td, .doc th { border-bottom: 1px solid var(--color-line); padding: 10px 12px; vertical-align: top; }
-  .doc th { color: var(--color-ink); }
-  .release-history > article { border-top: 1px solid var(--color-line); padding: 8px 0 28px; }
-  .release-history h2 { margin-top: 1.5rem; }
+  .button {
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-3 text-sm font-semibold transition-colors;
+  }
+  .button-primary {
+    @apply bg-accent text-canvas hover:bg-white;
+  }
+  .button-secondary {
+    @apply border border-line bg-panel text-ink hover:bg-[#343237];
+  }
+  .nav-link {
+    @apply text-sm text-muted hover:text-ink;
+  }
+  .nav-link[aria-current='page'] {
+    @apply text-ink;
+  }
+  .doc {
+    color: var(--color-muted);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .doc h2 {
+    color: var(--color-ink);
+    font-size: 25px;
+    line-height: 1.25;
+    font-weight: 650;
+    margin: 3rem 0 1rem;
+    scroll-margin-top: 24px;
+  }
+  .doc h3 {
+    color: var(--color-ink);
+    font-weight: 600;
+    margin: 1.5rem 0 0.5rem;
+  }
+  .doc p {
+    margin: 0.8rem 0;
+  }
+  .doc ul {
+    list-style: disc;
+    margin: 0.75rem 0 1.5rem;
+    padding-left: 1.3rem;
+  }
+  .doc li {
+    padding-left: 0.3rem;
+    margin: 0.5rem 0;
+  }
+  .doc a {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
+  .doc strong,
+  .doc dt {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .doc dl > div {
+    border-top: 1px solid var(--color-line);
+    padding: 15px 0;
+  }
+  .doc dd {
+    margin: 4px 0 0;
+  }
+  .doc kbd,
+  .doc code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .doc .table-wrap {
+    overflow-x: auto;
+  }
+  .doc table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .doc td,
+  .doc th {
+    border-bottom: 1px solid var(--color-line);
+    padding: 10px 12px;
+    vertical-align: top;
+  }
+  .doc th {
+    color: var(--color-ink);
+  }
+  .release-history > article {
+    border-top: 1px solid var(--color-line);
+    padding: 8px 0 28px;
+  }
+  .release-history h2 {
+    margin-top: 1.5rem;
+  }
 }
 
 .demo-preview {
@@ -58,10 +156,14 @@
   height: var(--demo-height, 404px);
   border: 0;
   border-radius: 23px;
-  backdrop-filter: blur(9px) brightness(.66) saturate(110%);
-  box-shadow: 0 24px 58px #0006, 0 2px 10px #0005;
+  backdrop-filter: blur(9px) brightness(0.66) saturate(110%);
+  box-shadow:
+    0 24px 58px #0006,
+    0 2px 10px #0005;
 }
-.demo-preview .palette-frame { pointer-events: none; }
+.demo-preview .palette-frame {
+  pointer-events: none;
+}
 #demo {
   --demo-top: min(20dvh, max(12px, calc(100dvh - 420px)));
   position: fixed;
@@ -80,6 +182,20 @@
   height: min(var(--demo-height, 404px), calc(100dvh - var(--demo-top) - 12px));
   opacity: 0;
 }
-#demo[data-ready] .palette-frame { opacity: 1; }
-#demo::backdrop { background: transparent; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+#demo[data-ready] .palette-frame {
+  opacity: 1;
+}
+#demo::backdrop {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

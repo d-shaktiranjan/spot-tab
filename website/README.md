@@ -17,6 +17,13 @@ Run the optional browser checks with `pnpm install --frozen-lockfile` and `pnpm 
 
 The site reads the installed version from `manifest.json`, the complete feature guide from `src/html/about.html`, release information from `CHANGELOG.md`, and the privacy policy from `PRIVACY.md`. The demo uses isolated, in-memory sample tabs and the extension's palette HTML, CSS, result renderer and search helpers in isolated frames; it never accesses real tabs or sends data to a server.
 
+## Source structure
+
+- `src/pages/` renders individual pages and their shared layout.
+- `src/content.mjs` contains website content and links; `src/markdown.mjs` renders repository documents.
+- `src/demo-model.mjs` manages isolated sample tabs and actions; `src/demo.mjs` handles rendering and interaction; `src/demo-host.mjs` manages the modal and preview frames.
+- `build.mjs` renders the pages and prepares styles and assets. `check.mjs` validates the output, and `test/` contains demo session tests.
+
 ## Contributor credits
 
 The Contributors page loads contributor avatars from the public GitHub contributors API and links to GitHub’s contributor history. The verified avatars in the `contributors` array in `src/content.mjs` are a fallback when the API is unavailable.

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { markdown, sampleTabs } from './src/content.mjs';
+import { markdown } from './src/markdown.mjs';
+import { sampleTabs } from './src/sample-tabs.mjs';
 import { parseSearch, findTabs } from '../src/js/search.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
