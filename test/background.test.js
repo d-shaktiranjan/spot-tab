@@ -1,23 +1,22 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
+import { createEvent, recordCalls } from './support/chrome-mock.js';
 
 const palette = new URL('../src/html/palette.html', import.meta.url).href;
 const active = { id: 4, windowId: 2, url: 'https://example.org/docs' };
-function event() {
-  return {
-    addListener(listener) {
-      this.emit = listener;
-    },
-  };
-}
 const listeners = {
-  runtime: { onMessage: event(), onStartup: event(), onInstalled: event(), getURL: () => palette },
-  tabs: { onActivated: event(), onRemoved: event(), onDetached: event() },
-  windows: { onRemoved: event() },
-  storage: { onChanged: event() },
-  action: { onClicked: event() },
-  commands: { onCommand: event() },
+  runtime: {
+    onMessage: createEvent(),
+    onStartup: createEvent(),
+    onInstalled: createEvent(),
+    getURL: () => palette,
+  },
+  tabs: { onActivated: createEvent(), onRemoved: createEvent(), onDetached: createEvent() },
+  windows: { onRemoved: createEvent() },
+  storage: { onChanged: createEvent() },
+  action: { onClicked: createEvent() },
+  commands: { onCommand: createEvent() },
 };
 globalThis.chrome = listeners;
 await import('../src/js/background.js');
@@ -26,12 +25,7 @@ let session, calls;
 beforeEach(() => {
   calls = [];
   session = {};
-  const record =
-    (name, result) =>
-    async (...args) => {
-      calls.push([name, ...args]);
-      return result;
-    };
+  const record = recordCalls(calls);
   globalThis.chrome = {
     ...listeners,
     action: {

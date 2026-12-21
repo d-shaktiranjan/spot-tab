@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { mockMethods } from './support/chrome-mock.js';
 import {
   changeTabZoom,
   closeDuplicateTabs,
@@ -40,18 +41,19 @@ beforeEach(() => {
       },
     },
   };
-  for (const name of [
-    'move',
-    'remove',
-    'reload',
-    'duplicate',
-    'update',
-    'ungroup',
-    'setZoom',
-    'setZoomSettings',
-  ]) {
-    chrome.tabs[name] = async (...args) => calls.push([name, ...args]);
-  }
+  Object.assign(
+    chrome.tabs,
+    mockMethods(calls, [
+      'move',
+      'remove',
+      'reload',
+      'duplicate',
+      'update',
+      'ungroup',
+      'setZoom',
+      'setZoomSettings',
+    ]),
+  );
 });
 
 for (const [action, method, id, change] of [

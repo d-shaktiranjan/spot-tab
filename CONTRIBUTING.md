@@ -40,7 +40,7 @@ Add regression tests for changed behavior. For browser-specific features, also c
 
 - Try the affected flow in Chrome or Brave. For launcher changes, check both a regular webpage and the browser’s New Tab page, since they use different launcher surfaces.
 - For tab actions, open Spot Tab with more than one tab and confirm the action targets the intended tab. For close actions, use tabs you can safely close.
-- Format supported files from the repository root with `pnpm dlx prettier@3.10.2 --write .`. Use `pnpm dlx prettier@3.10.2 --check .` to check formatting without changing files.
+- Format supported files from the repository root with `pnpm format` and check them with `pnpm format:check`. VS Code-compatible editors include workspace settings for format on save with the Prettier extension. For other editors, use the workspace’s pinned Prettier version and `.prettierrc.json`.
 - Run `git diff --check` to catch whitespace issues.
 
 ## Open a pull request

@@ -25,7 +25,7 @@ You can change your preferences and remove custom keywords in Spot Tab settings.
 | Permission     | How Spot Tab uses it                                                            |
 | -------------- | ------------------------------------------------------------------------------- |
 | `activeTab`    | Gets temporary access to the active tab when you invoke the launcher.           |
-| `sessions`     | Finds and restores the most recently closed individual tab.                    |
+| `sessions`     | Finds and restores the most recently closed individual tab.                     |
 | `bookmarks`    | Lists, saves, or removes browser bookmarks when you choose a bookmark command.  |
 | `browsingData` | Clears the selected site’s browser cache when you choose **Hard reload**.       |
 | `favicon`      | Displays browser-provided icons for tab results.                                |

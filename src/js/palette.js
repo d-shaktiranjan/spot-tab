@@ -1,16 +1,21 @@
+import { createGroupActions } from './palette-groups.js';
+import { createTabCommands } from './palette-tab-commands.js';
+import { bookmarkDescription, createBookmarkActions } from './palette-bookmarks.js';
+import {
+  command,
+  filterRows,
+  filterPlaceholder,
+  findPreviousTab,
+  groupColors,
+  groupTitle,
+  label,
+  launchHost,
+  visibleTabSnapshot,
+} from './palette-data.js';
 import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
-import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters, webUrl } from './search.js';
-import { canPairWith, splitId, splitPanes, supportsSplitView } from './split-view.js';
-import {
-  batchTabActions,
-  changeTabZoom,
-  closeDuplicateTabs,
-  closeTabsFrom,
-  isPaletteTab,
-  moveTab,
-  reopenClosedTab,
-} from './tab-actions.js';
+import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters } from './search.js';
+import { batchTabActions, changeTabZoom, moveTab, reopenClosedTab } from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
 if (!launch?.tabId) throw new Error('Open Spot Tab using the toolbar or keyboard shortcut.');
@@ -29,18 +34,6 @@ const batchActions = byId('batch-actions');
 const palette = document.querySelector('.palette');
 const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay, recentTabIds } = launch;
-// The tabGroups API exposes color names. The browser renders the selected color in its own theme.
-const groupColors = {
-  grey: '#dadce0',
-  blue: '#8ab4f8',
-  red: '#f28b82',
-  yellow: '#fdd663',
-  green: '#81c995',
-  pink: '#ff8bcb',
-  purple: '#c58af9',
-  cyan: '#78d9ec',
-  orange: '#fcad70',
-};
 document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
 
@@ -58,6 +51,58 @@ let sizeRevision = 0;
 let reportedHeight = 0;
 const steps = [];
 const checkedTabs = new Set();
+
+const { addBookmark, showBookmarks, removeTabBookmark, removeBookmark } = createBookmarkActions({
+  enterStep,
+  status,
+  dismissAfter,
+  openDestination,
+});
+
+const {
+  chooseGroupForTab,
+  chooseGroupForTabs,
+  renameTabGroup,
+  chooseTabGroupColor,
+  foldTabGroup,
+  ungroupTabGroup,
+  deleteTabGroup,
+  ungroupTab,
+  groupCommands,
+} = createGroupActions({
+  sourceTabId,
+  getTabs: () => tabs,
+  getGroups: () => groups,
+  enterStep,
+  dismiss,
+  openDestination,
+  selectInput: () => search.select(),
+  updateCachedTab: (tab) => {
+    tabs = tabs.map((item) => (item.id === tab.id ? tab : item));
+    render(selected);
+  },
+});
+
+const tabCommands = createTabCommands({
+  getTabs: () => tabs,
+  sourceTabId,
+  tabRows,
+  enterStep,
+  completeBrowserAction,
+  dismissAfter,
+  addBookmark,
+  removeTabBookmark,
+  moveSelectedTab,
+  runPageAction,
+  changeZoom,
+  chooseGroupForTab,
+  renameTabGroup,
+  chooseTabGroupColor,
+  foldTabGroup,
+  ungroupTabGroup,
+  deleteTabGroup,
+  ungroupTab,
+});
 
 // The overlay frame gains focus after the page focuses it, so pass that focus to the search field.
 window.addEventListener('focus', () => {
@@ -78,40 +123,13 @@ async function refresh() {
     chrome.tabs.query({}),
     chrome.tabGroups.query({}),
   ]);
-  visibleWindows = new Set(
-    windows.filter((window) => window.incognito === privateWindow).map((window) => window.id),
-  );
-  tabs = allTabs
-    .filter((tab) => visibleWindows.has(tab.windowId) && !isPaletteTab(tab))
-    .sort(
-      (a, b) =>
-        Number(b.windowId === sourceWindowId) - Number(a.windowId === sourceWindowId) ||
-        a.windowId - b.windowId ||
-        a.index - b.index,
-    );
-  groups = allGroups.filter((group) => visibleWindows.has(group.windowId));
-}
-
-function label(tab) {
-  return tab.title || tab.url || 'Untitled tab';
-}
-
-function findPreviousTab() {
-  const candidates = new Map(
-    tabs
-      .filter((tab) => tab.windowId === sourceWindowId && tab.id !== sourceTabId)
-      .map((tab) => [tab.id, tab]),
-  );
-  for (const id of recentTabIds) {
-    if (candidates.has(id)) return candidates.get(id);
-  }
-
-  // On browsers that expose lastAccessed, include tabs visited before Spot Tab started.
-  let previous;
-  for (const tab of candidates.values()) {
-    if (tab.lastAccessed > (previous?.lastAccessed ?? 0)) previous = tab;
-  }
-  return previous;
+  ({ visibleWindows, tabs, groups } = visibleTabSnapshot(
+    windows,
+    allTabs,
+    allGroups,
+    privateWindow,
+    sourceWindowId,
+  ));
 }
 
 function status(text = '') {
@@ -142,10 +160,6 @@ if (overlay) {
   const observer = new ResizeObserver(reportSize);
   observer.observe(results);
   observer.observe(resultsViewport);
-}
-
-function groupTitle(group) {
-  return group.title || 'Unnamed group';
 }
 
 function stepKind() {
@@ -184,18 +198,6 @@ function back() {
   search.focus();
 }
 
-function command(title, description, run, details = {}) {
-  return { title, description, run, ...details };
-}
-
-function filterRows(rows, query) {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((row) => {
-    const text = `${row.title} ${row.description || ''} ${row.searchKeywords || ''}`.toLowerCase();
-    return terms.every((term) => text.includes(term));
-  });
-}
-
 function tabRows(query, makeRow) {
   return findTabs(tabs, query, previousTab?.id).map((tab) => makeRow(tab));
 }
@@ -230,220 +232,6 @@ function destinationChoices(action) {
     (query) => groupRows(query, (group) => openDestination(action, group.id)),
     { emptyText: 'No matching groups' },
   );
-}
-
-function tabCommands(tabId) {
-  const tab = tabs.find((tab) => tab.id === tabId);
-  if (!tab) return [];
-
-  const referred = tabId !== sourceTabId;
-  const tabName = referred ? 'Referred tab' : 'Current tab';
-  const grouped = tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE;
-  const noGroup = `${tabName} is not in a group`;
-  const muted = Boolean(tab.mutedInfo?.muted);
-  const pinAction = tab.pinned ? batchTabActions.unpin : batchTabActions.pin;
-  const isWebsite = /^https?:\/\//i.test(tab.url ?? '');
-  const canScript = isWebsite || tab.url?.startsWith('file://');
-  return [
-    ...splitCommands(tab),
-    command(
-      referred ? 'Close tab' : 'Close current tab',
-      referred ? label(tab) : 'Close the tab that opened Spot Tab',
-      () => dismissAfter(chrome.tabs.remove(tabId)),
-      { destructive: true },
-    ),
-    command(tab.pinned ? 'Unpin tab' : 'Pin tab', tabName, () => dismissAfter(pinAction.run(tab))),
-    command('Add bookmark', tabName, () => addBookmark(tab), { disabled: !tab.url }),
-    command('Remove bookmark', tabName, () => removeTabBookmark(tab), {
-      disabled: !tab.url,
-      destructive: true,
-    }),
-    command(
-      'Copy clean URL',
-      tab.url ? 'Remove query parameters' : 'This tab has no URL yet',
-      () => dismissAfter(copyCleanUrl(tab.url)),
-      { disabled: !tab.url },
-    ),
-    command(
-      'Close other tabs',
-      `Keep the ${tabName.toLowerCase()} and pinned tabs`,
-      () => dismissAfter(closeTabsFrom(tabId, tab.windowId, false)),
-      { destructive: true },
-    ),
-    command(
-      'Close tabs to the right',
-      `From the ${tabName.toLowerCase()}`,
-      () => dismissAfter(closeTabsFrom(tabId, tab.windowId, true)),
-      { destructive: true },
-    ),
-    command(
-      'Close duplicate tabs',
-      'Match exact URLs in this window and keep active, selected and pinned tabs',
-      () => dismissAfter(closeDuplicateTabs(tabId, tab.windowId)),
-      { destructive: true },
-    ),
-    command('Move tab left', tabName, () => moveSelectedTab(tab, -1), { icon: '←' }),
-    command('Move tab right', tabName, () => moveSelectedTab(tab, 1), { icon: '→' }),
-    command('Move tab to leftmost position', tabName, () => moveSelectedTab(tab, -1, true), {
-      icon: '⇤',
-    }),
-    command('Move tab to rightmost position', tabName, () => moveSelectedTab(tab, 1, true), {
-      icon: '⇥',
-    }),
-    command(
-      'Scroll to top',
-      canScript ? '' : 'Available on webpages',
-      () => runPageAction(tab, { type: 'palette-scroll', toBottom: false }),
-      { disabled: !canScript },
-    ),
-    command(
-      'Scroll to bottom',
-      canScript ? '' : 'Available on webpages',
-      () => runPageAction(tab, { type: 'palette-scroll', toBottom: true }),
-      { disabled: !canScript },
-    ),
-    command(
-      'Print',
-      canScript ? tabName : 'Available on webpages',
-      () => runPageAction(tab, { type: 'palette-print' }),
-      { disabled: !canScript },
-    ),
-    command('Zoom in', tabName, () => changeZoom(tabId, 1)),
-    command('Zoom out', tabName, () => changeZoom(tabId, -1)),
-    command('Reset zoom', tabName, () => changeZoom(tabId, 0)),
-    command(
-      'Hard reload',
-      isWebsite ? 'Clear site cache and reload' : 'Available on websites',
-      () => completeBrowserAction({ type: 'palette-hard-reload', targetTabId: tabId }),
-      { disabled: !isWebsite },
-    ),
-    command('Duplicate', 'Open a copy in a new tab', () =>
-      dismissAfter(chrome.tabs.duplicate(tabId)),
-    ),
-    command(muted ? 'Unmute' : 'Mute', tabName, () =>
-      dismissAfter(chrome.tabs.update(tabId, { muted: !muted })),
-    ),
-    command(
-      'Add tab to group',
-      tab.pinned ? `${tabName} is pinned` : tabName,
-      () => chooseGroupForTab(tab),
-      { disabled: tab.pinned },
-    ),
-    command('Rename group', grouped ? `${tabName}’s group` : noGroup, () => renameTabGroup(tabId), {
-      disabled: !grouped,
-    }),
-    command(
-      'Change group color',
-      grouped ? `${tabName}’s group` : noGroup,
-      () => chooseTabGroupColor(tabId),
-      { disabled: !grouped },
-    ),
-    command(
-      'Fold group',
-      grouped ? `Collapse the ${tabName.toLowerCase()}’s group` : noGroup,
-      () => foldTabGroup(tabId),
-      { disabled: !grouped },
-    ),
-    command(
-      'Ungroup tabs',
-      grouped ? 'Keep every tab in the group open' : noGroup,
-      () => ungroupTabGroup(tabId),
-      { disabled: !grouped },
-    ),
-    command(
-      'Delete group',
-      grouped ? 'Close every tab in the group' : noGroup,
-      () => deleteTabGroup(tabId),
-      { disabled: !grouped, destructive: true },
-    ),
-    command('Remove tab from group', grouped ? tabName : noGroup, () => ungroupTab(tabId), {
-      disabled: !grouped,
-    }),
-  ];
-}
-
-function splitCommands(current) {
-  if (!supportsSplitView()) return [];
-  const expectedSplitId = splitId(current);
-  const tabName = current.id === sourceTabId ? 'current tab' : 'referred tab';
-  if (expectedSplitId === -1) {
-    return [command('Split', `Pair the ${tabName}`, () => chooseSplitTab(current, 'split'))];
-  }
-  const [left, right] = splitPanes(current, tabs);
-  const commands = [
-    command('Replace', `Replace the ${tabName} in the split`, () =>
-      chooseSplitTab(current, 'replace'),
-    ),
-    command('Swap', 'Reverse the split panes', () =>
-      runSplitAction(current.id, 'swap', expectedSplitId),
-    ),
-    command('Unsplit', 'Keep both tabs open', () =>
-      runSplitAction(current.id, 'unsplit', expectedSplitId),
-    ),
-  ];
-  if (left && right) {
-    commands.push(
-      command(
-        'Close left',
-        `Split · ${label(left)}`,
-        () => runSplitAction(current.id, 'close-left', expectedSplitId, left.id),
-        { destructive: true },
-      ),
-      command(
-        'Close right',
-        `Split · ${label(right)}`,
-        () => runSplitAction(current.id, 'close-right', expectedSplitId, right.id),
-        { destructive: true },
-      ),
-    );
-  }
-  return commands;
-}
-
-function chooseSplitTab(current, operation) {
-  const expectedSplitId = splitId(current);
-  const tabName = current.id === sourceTabId ? 'current tab' : 'referred tab';
-  enterStep(
-    operation === 'split' ? 'Split' : `Replace ${tabName}`,
-    'Find a tab…',
-    (query) => {
-      const rows = tabRows(query, (tab) =>
-        command(
-          label(tab),
-          getTabHost(tab),
-          () => runSplitAction(current.id, operation, expectedSplitId, tab.id),
-          { tab },
-        ),
-      ).filter((row) => canPairWith(current, row.tab));
-      if (operation === 'split') {
-        rows.push(
-          ...filterRows(
-            [
-              command(
-                'New tab',
-                `Open beside the ${tabName}`,
-                () => runSplitAction(current.id, operation, expectedSplitId),
-                { icon: '+' },
-              ),
-            ],
-            query,
-          ),
-        );
-      }
-      return rows;
-    },
-    { emptyText: 'No matching tabs in the same group and pinned section' },
-  );
-}
-
-function runSplitAction(targetTabId, operation, expectedSplitId, otherTabId) {
-  return completeBrowserAction({
-    type: 'palette-split-view',
-    targetTabId,
-    operation,
-    expectedSplitId,
-    otherTabId,
-  });
 }
 
 function newTabRow(query) {
@@ -495,10 +283,6 @@ function paletteCommands() {
   ];
 }
 
-function filterPlaceholder({ resultType }) {
-  return `Find ${resultType === 'action' ? 'an' : 'a'} ${resultType}…`;
-}
-
 function filterSuggestions(query) {
   const input = query.toLowerCase();
   if (!input) return [];
@@ -511,16 +295,11 @@ function filterSuggestions(query) {
         prefix,
         description,
         () =>
-          enterStep(
-            prefix,
-            filterPlaceholder(filter),
-            (query) => currentRows({ scope, query }),
-            {
-              emptyText: `No matching ${resultType}s`,
-              filter,
-              kind: scope === 'tab' || scope === 'ref' ? 'tab-search' : undefined,
-            },
-          ),
+          enterStep(prefix, filterPlaceholder(filter), (query) => currentRows({ scope, query }), {
+            emptyText: `No matching ${resultType}s`,
+            filter,
+            kind: scope === 'tab' || scope === 'ref' ? 'tab-search' : undefined,
+          }),
         { filterSuggestion: true },
       );
     });
@@ -557,40 +336,6 @@ function referToGroup(group) {
     },
     { emptyText: 'No matching group actions' },
   );
-}
-
-function groupCommands({ id, collapsed }) {
-  return [
-    command('Rename group', 'Change the group name', async () =>
-      renameGroup(await chrome.tabGroups.get(id)),
-    ),
-    command('Change group color', 'Choose a group color', async () =>
-      chooseGroupColor(await chrome.tabGroups.get(id)),
-    ),
-    command(
-      collapsed ? 'Unfold group' : 'Fold group',
-      collapsed ? 'Show its tabs' : 'Hide its tabs',
-      () => updateGroup(id, { collapsed: !collapsed }),
-    ),
-    command('Open new tab in group', 'Add a blank tab to the group', () => openDestination({}, id)),
-    command('Ungroup tabs', 'Keep every tab in the group open', async () =>
-      ungroupGroup(await chrome.tabGroups.get(id)),
-    ),
-    command(
-      'Delete group',
-      'Close every tab in the group',
-      async () => deleteGroup(await chrome.tabGroups.get(id)),
-      { destructive: true },
-    ),
-  ];
-}
-
-function launchHost({ scope, query }) {
-  if (scope || !query || query.toLowerCase() === 'new') return '';
-  const [key, ...words] = query.split(/\s+/);
-  const keyword = keywords.find((item) => item.key === key.toLowerCase());
-  const url = keyword && webUrl(keyword.url, words.join(' '));
-  return url ? getTabHost({ url }) : '';
 }
 
 function currentRows({ scope, query }) {
@@ -763,124 +508,6 @@ async function unpinAllTabs() {
   status(`Unpinned ${tabIds.length - failedTabIds.length} of ${tabIds.length} tabs.`);
 }
 
-async function copyCleanUrl(rawUrl) {
-  const url = new URL(rawUrl);
-  url.search = '';
-
-  try {
-    await navigator.clipboard.writeText(url.href);
-  } catch {
-    // Some host pages block the Clipboard API inside the overlay.
-    const copy = (event) => {
-      event.clipboardData.setData('text/plain', url.href);
-      event.preventDefault();
-    };
-    document.addEventListener('copy', copy);
-    try {
-      if (!document.execCommand('copy')) throw new Error('Could not copy the URL.');
-    } finally {
-      document.removeEventListener('copy', copy);
-    }
-  }
-}
-
-async function addBookmark(tab) {
-  const tree = await chrome.bookmarks.getTree();
-  const folders = tree.flatMap(({ children }) => children ?? []);
-  const save = (parentId) => saveBookmark(tab, parentId);
-  const rows = [
-    command('Save bookmark', 'Other Bookmarks (default)', () => save(), { icon: '★' }),
-    ...bookmarkFolderRows(folders, save),
-  ];
-  enterStep('Add bookmark', 'Find a folder…', (query) => filterRows(rows, query), {
-    emptyText: 'No matching folders',
-  });
-}
-
-function bookmarkFolderRows(nodes, save, parentPath = '') {
-  return nodes.flatMap((node) => {
-    if (node.url || node.unmodifiable) return [];
-    const title = node.title || 'Untitled folder';
-    const path = [parentPath, title].filter(Boolean).join(' / ');
-    return [
-      command(title, parentPath, () => save(node.id), { icon: '▤' }),
-      ...bookmarkFolderRows(node.children ?? [], save, path),
-    ];
-  });
-}
-
-async function saveBookmark(tab, parentId) {
-  const { url } = tab;
-  const matches = await chrome.bookmarks.search({ url });
-  if (matches.length) {
-    status('This URL is already bookmarked.');
-    return;
-  }
-  await dismissAfter(chrome.bookmarks.create({ title: label(tab), url, parentId }));
-}
-
-function collectBookmarks(nodes, folder = '') {
-  return nodes.flatMap((node) => {
-    if (node.url) return [{ ...node, folder }];
-    const path = [folder, node.title].filter(Boolean).join(' / ');
-    return collectBookmarks(node.children ?? [], path);
-  });
-}
-
-function bookmarkDescription({ url, folder }) {
-  return folder ? `${folder} · ${url}` : url;
-}
-
-async function showBookmarks() {
-  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree());
-  const rows = bookmarks.map((bookmark) => {
-    const { title, url } = bookmark;
-    const bookmarklet = /^javascript:/i.test(url);
-    const description = bookmarkDescription(bookmark);
-    return command(
-      title || url,
-      bookmarklet ? `Bookmarklet · ${description}` : description,
-      () => openDestination({ url }),
-      { bookmark, icon: '★', disabled: bookmarklet },
-    );
-  });
-  enterStep('Bookmarks', 'Find a bookmark…', (query) => filterRows(rows, query), {
-    emptyText: bookmarks.length ? 'No matching bookmarks' : 'No saved bookmarks',
-  });
-}
-
-async function removeTabBookmark(tab) {
-  const matches = await chrome.bookmarks.search({ url: tab.url });
-  const editable = matches.filter((bookmark) => !bookmark.unmodifiable);
-  if (!editable.length) {
-    status(
-      matches.length ? 'This bookmark is managed by your browser.' : 'No bookmark for this URL.',
-    );
-    return;
-  }
-  if (editable.length === 1) return removeBookmark(editable[0]);
-
-  const ids = new Set(editable.map(({ id }) => id));
-  const bookmarks = collectBookmarks(await chrome.bookmarks.getTree()).filter(
-    ({ id, url, unmodifiable }) => ids.has(id) && url === tab.url && !unmodifiable,
-  );
-  const rows = bookmarks.map((bookmark) =>
-    command(
-      bookmark.title || bookmark.url,
-      bookmarkDescription(bookmark),
-      () => removeBookmark(bookmark),
-      { destructive: true },
-    ),
-  );
-  enterStep('Remove bookmark', 'Choose a bookmark to remove…', (query) => filterRows(rows, query), {
-    emptyText: 'No matching bookmarks',
-  });
-}
-
-function removeBookmark(bookmark) {
-  return dismissAfter(chrome.bookmarks.remove(bookmark.id));
-}
-
 async function sendBrowserAction(message) {
   const result = await chrome.runtime.sendMessage({
     ...message,
@@ -935,222 +562,13 @@ async function moveSelectedTab(tab, direction, toEdge = false) {
   }
 }
 
-function chooseGroupForTab({ id: tabId, windowId }) {
-  const tabName = tabId === sourceTabId ? 'current tab' : 'referred tab';
-  chooseGroupForTabs(() => [tabId], windowId, { tabName });
-}
-
-function chooseGroupForTabs(getTabIds, windowId, { tabName, batch = false }) {
-  const targetName = batch ? 'selected tabs' : tabName;
-  const kind = batch ? 'batch-group' : undefined;
-  const createGroup = namedGroupCreator(getTabIds, windowId);
-  enterStep(
-    `Add ${targetName} to group`,
-    'Find or create a group…',
-    (query) => {
-      const ids = new Set(getTabIds());
-      const targets = tabs.filter((tab) => ids.has(tab.id));
-      if (!targets.length || targets.some((tab) => tab.pinned || tab.windowId !== windowId)) {
-        return [];
-      }
-      const title = query.trim();
-      const normalizedTitle = title.toLowerCase();
-      const matchesTitle = (group) =>
-        normalizedTitle !== '' && group.title?.trim().toLowerCase() === normalizedTitle;
-      const windowGroups = groups.filter((group) => group.windowId === windowId);
-      const groupRow = (group) =>
-        command(
-          groupTitle(group),
-          batch ? '' : 'Tab’s window',
-          () => groupTabs(getTabIds(), windowId, group.id),
-          { icon: '▤', swatch: groupColors[group.color] },
-        );
-      const exactGroups = windowGroups.filter(matchesTitle);
-      const otherGroups = windowGroups.filter(
-        (group) => !matchesTitle(group) && targets.some((tab) => group.id !== tab.groupId),
-      );
-      const newGroup = command(
-        'New group',
-        `Name a group for the ${targetName}`,
-        () => nameNewGroup(createGroup, kind),
-        { icon: '+' },
-      );
-      const rows = filterRows([...otherGroups.map(groupRow), newGroup], query);
-      if (exactGroups.length) return [...exactGroups.map(groupRow), ...rows];
-      if (!title) return rows;
-      const create = async () => {
-        const existing = (await chrome.tabGroups.query({ windowId })).find(matchesTitle);
-        if (existing) return groupTabs(getTabIds(), windowId, existing.id);
-        return createGroup(title);
-      };
-      return [command('Create group', title, create, { icon: '+' }), ...rows];
-    },
-    { emptyText: `No matching groups for the ${targetName}`, kind },
-  );
-}
-
-async function getGroupableTabs(tabIds, windowId) {
-  const targets = await Promise.all(tabIds.map((id) => chrome.tabs.get(id)));
-  if (!targets.length || targets.some((tab) => tab.pinned || tab.windowId !== windowId)) {
-    throw new Error('Select unpinned tabs from one window.');
-  }
-  return targets;
-}
-
-async function groupTabs(tabIds, windowId, groupId) {
-  if ((await chrome.tabGroups.get(groupId)).windowId !== windowId) {
-    throw new Error('The selected group moved to another window.');
-  }
-  const targets = await getGroupableTabs(tabIds, windowId);
-  const remainingIds = targets.filter((tab) => tab.groupId !== groupId).map((tab) => tab.id);
-  if (remainingIds.length) await chrome.tabs.group({ tabIds: remainingIds, groupId });
-  await dismiss();
-}
-
-function namedGroupCreator(getTabIds, windowId) {
-  let newGroupId;
-  return async (title) => {
-    const tabIds = getTabIds();
-    const targets = await getGroupableTabs(tabIds, windowId);
-    // If saving the name fails, retry it on the group this picker already created.
-    if (newGroupId === undefined || targets.some((tab) => tab.groupId !== newGroupId)) {
-      newGroupId = await chrome.tabs.group({ tabIds, createProperties: { windowId } });
-    }
-    await chrome.tabGroups.update(newGroupId, { title });
-    await dismiss();
-  };
-}
-
-function nameNewGroup(createGroup, kind) {
-  enterStep(
-    'New group',
-    'Enter a group name…',
-    (query) => {
-      const title = query.trim();
-      return [
-        command('Create group', title || 'Enter a group name', () => createGroup(title), {
-          disabled: !title,
-          icon: '+',
-        }),
-      ];
-    },
-    { kind },
-  );
-}
-
-async function getTabGroup(tabId) {
-  const tab = await chrome.tabs.get(tabId);
-  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE)
-    throw new Error('The tab is not in a group.');
-  return chrome.tabGroups.get(tab.groupId);
-}
-
-async function updateGroup(groupId, changes, tabId) {
-  if (tabId !== undefined) {
-    const tab = await chrome.tabs.get(tabId);
-    if (tab.groupId !== groupId) throw new Error('The tab changed groups.');
-  }
-  await chrome.tabGroups.update(groupId, changes);
-  await dismiss();
-}
-
-async function renameTabGroup(tabId) {
-  renameGroup(await getTabGroup(tabId), tabId);
-}
-
-function renameGroup(group, tabId) {
-  enterStep(
-    'Rename group',
-    'Enter a group name…',
-    (query) => {
-      const title = query.trim();
-      return [
-        command('Save group name', title || 'Clear the group name', () =>
-          updateGroup(group.id, { title }, tabId),
-        ),
-      ];
-    },
-    { initialQuery: group.title ?? '' },
-  );
-  search.select();
-}
-
-async function chooseTabGroupColor(tabId) {
-  chooseGroupColor(await getTabGroup(tabId), tabId);
-}
-
-function chooseGroupColor(group, tabId) {
-  const colors = Object.keys(groupColors).sort(
-    (a, b) => Number(b === group.color) - Number(a === group.color),
-  );
-  enterStep(
-    'Group color',
-    'Find a color…',
-    (query) =>
-      filterRows(
-        colors.map((color) =>
-          command(
-            color[0].toUpperCase() + color.slice(1),
-            color === group.color ? 'Current color' : '',
-            () => updateGroup(group.id, { color }, tabId),
-            { swatch: groupColors[color] },
-          ),
-        ),
-        query,
-      ),
-    { emptyText: 'No matching colors' },
-  );
-}
-
-async function foldTabGroup(tabId) {
-  const group = await getTabGroup(tabId);
-  await updateGroup(group.id, { collapsed: true }, tabId);
-}
-
-async function groupTabIds(group, tabId) {
-  const members = await chrome.tabs.query({ groupId: group.id, windowId: group.windowId });
-  const ids = members.map((tab) => tab.id);
-  if (tabId !== undefined && !ids.includes(tabId)) throw new Error('The tab changed groups.');
-  if (!ids.length) throw new Error('The group has no open tabs.');
-  return ids;
-}
-
-async function ungroupTabGroup(tabId) {
-  await ungroupGroup(await getTabGroup(tabId), tabId);
-}
-
-async function ungroupGroup(group, tabId) {
-  await chrome.tabs.ungroup(await groupTabIds(group, tabId));
-  await dismiss();
-}
-
-async function deleteTabGroup(tabId) {
-  await deleteGroup(await getTabGroup(tabId), tabId);
-}
-
-async function deleteGroup(group, tabId) {
-  await chrome.tabs.remove(await groupTabIds(group, tabId));
-  await dismiss();
-}
-
-async function ungroupTab(tabId) {
-  const tab = await chrome.tabs.get(tabId);
-  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) {
-    tabs = tabs.map((item) => (item.id === tabId ? tab : item));
-    render(selected);
-    return;
-  }
-  await chrome.tabs.ungroup(tabId);
-  await dismiss();
-}
-
 function openDestination(action, groupId) {
   return completeBrowserAction({ type: 'palette-open-tab', action, groupId });
 }
 
 function render(index = 0) {
   const step = steps.at(-1);
-  previousTab = findPreviousTab();
+  previousTab = findPreviousTab(tabs, sourceWindowId, sourceTabId, recentTabIds);
   const input = activePrefix ? `${activePrefix} ${search.value}` : search.value;
   const mainSearch = step ? null : parseSearch(input);
   const choosingTabs = step?.kind === 'batch-tabs';
@@ -1173,7 +591,7 @@ function render(index = 0) {
       ? searchFilters.find(({ scope }) => scope === mainSearch.scope)
       : undefined);
   const prefixLabel =
-    mainSearch && activePrefix ? (activeFilter?.prefix ?? launchHost(mainSearch)) : '';
+    mainSearch && activePrefix ? (activeFilter?.prefix ?? launchHost(mainSearch, keywords)) : '';
   path.hidden = !step && !prefixLabel;
   path.classList.toggle('search-pill', Boolean(activeFilter || prefixLabel));
   path.textContent = choosingAction ? `${checkedTabs.size} selected` : (step?.title ?? prefixLabel);
@@ -1260,7 +678,7 @@ search.addEventListener('input', (event) => {
     const prefix = search.value.match(/^\s*(\S+)\s+/);
     if (prefix) {
       const parsed = parseSearch(search.value);
-      if (parsed.scope || launchHost(parsed)) {
+      if (parsed.scope || launchHost(parsed, keywords)) {
         activePrefix = prefix[1];
         search.setRangeText('', 0, prefix[0].length, 'preserve');
       }

@@ -48,7 +48,15 @@ function makeIcon(entry, isBrave, resolveFavicon) {
   return mark;
 }
 
-export function makeResultRow(entry, index, tabStatus, isBrave, groupTag, checked, resolveFavicon = faviconFor) {
+export function makeResultRow(
+  entry,
+  index,
+  tabStatus,
+  isBrave,
+  groupTag,
+  checked,
+  resolveFavicon = faviconFor,
+) {
   const row = document.createElement('div');
   row.className = `result${entry.destructive ? ' destructive' : ''}`;
   if (entry.filterSuggestion) row.classList.add('filter-suggestion');
