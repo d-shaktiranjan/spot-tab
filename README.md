@@ -35,21 +35,27 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
 - The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
+## Website
+
+The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, changelog, and privacy policy. See its README for local setup and GitHub Pages deployment.
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTING.md) for local setup, testing, and pull requests.
 
 The extension source lives in `src/html/`, `src/css/`, and `src/js/`. Icons live in `src/icons/`. The root `manifest.json` points the browser to its entry points.
 
-| File                                                                    | Purpose                                                                              |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `manifest.json`                                                         | Extension entry points, permissions, and the default shortcut                        |
-| `src/js/background.js`, `src/js/overlay.js`                             | Start the launcher, mount the overlay, and run actions that may outlive the launcher |
-| `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css`     | Search, commands, and navigation in the shared launcher UI                           |
-| `src/js/palette-results.js`                                             | Render result rows, favicons, and current-tab indicators                             |
-| `src/js/search.js`                                                      | Filter tab matches and resolve new-tab searches or URLs                              |
-| `src/js/tab-actions.js`, `src/js/split-view.js`                         | Run browser operations on tabs and native split views                                |
-| `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js` | Preferences UI and defaults                                                          |
+| File                                                                                                                  | Purpose                                                        |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `manifest.json`                                                                                                       | Extension entry points, permissions, and the default shortcut  |
+| `src/js/background.js`, `src/js/overlay.js`                                                                           | Start the launcher and mount the overlay                       |
+| `src/html/palette.html`, `src/js/palette.js`, `src/css/palette.css`                                                   | Search, commands, and navigation in the shared launcher UI     |
+| `src/js/browser-actions.js`, `src/js/tab-history.js`                                                                  | Run background browser actions and track recently visited tabs |
+| `src/js/palette-data.js`, `src/js/palette-bookmarks.js`, `src/js/palette-groups.js`, `src/js/palette-tab-commands.js` | Prepare palette data and build command workflows               |
+| `src/js/palette-results.js`                                                                                           | Render result rows, favicons, and current-tab indicators       |
+| `src/js/search.js`                                                                                                    | Filter tab matches and resolve new-tab searches or URLs        |
+| `src/js/tab-actions.js`, `src/js/split-view.js`                                                                       | Run browser operations on tabs and native split views          |
+| `src/html/settings.html`, `src/js/settings.js`, `src/js/preferences.js`                                               | Preferences UI and defaults                                    |
 
 ## Chrome Web Store
 

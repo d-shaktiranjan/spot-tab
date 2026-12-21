@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mockMethods } from './support/chrome-mock.js';
 import { canPairWith, splitPanes, manageSplit } from '../src/js/split-view.js';
 
 const current = { id: 1, windowId: 1, pinned: false, groupId: 3, index: 2 };
@@ -36,11 +37,11 @@ function splitFixture(split = 8, activate = true) {
     { ...current, id: 3, index: 5 },
   ];
   globalThis.chrome = {
-    tabs: { query: async ({ windowId }) => tabs.filter((t) => t.windowId === windowId) },
+    tabs: {
+      query: async ({ windowId }) => tabs.filter((tab) => tab.windowId === windowId),
+      ...mockMethods(calls, ['create', 'createSplit', 'unsplit', 'move', 'remove', 'update']),
+    },
   };
-  for (const method of ['create', 'createSplit', 'unsplit', 'move', 'remove', 'update']) {
-    chrome.tabs[method] = async (...args) => calls.push([method, ...args]);
-  }
   const run = (operation, otherTabId, expectedSplitId = split) =>
     manageSplit({ tabId: 1, windowId: 1, activate }, { operation, otherTabId, expectedSplitId });
   return { run, calls, tabs };
