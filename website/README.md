@@ -19,7 +19,7 @@ The site reads the installed version from `manifest.json`, the complete feature 
 
 ## Contributor credits
 
-Add future code, testing, documentation, or other contributors to the `contributors` array in `src/content.mjs`, with their name and a brief description of their contribution. Link a pull request when available. The Contributors page also links to GitHub’s contributor history.
+The Contributors page loads contributor avatars from the public GitHub contributors API and links to GitHub’s contributor history. The verified avatars in the `contributors` array in `src/content.mjs` are a fallback when the API is unavailable.
 
 ## Deploy
 

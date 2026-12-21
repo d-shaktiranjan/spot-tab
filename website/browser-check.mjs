@@ -17,6 +17,15 @@ try {
     const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', png: 'image/png' };
     await route.fulfill({ contentType: types[ext], body: await readFile(path) });
   });
+  const contributorsApi = 'https://api.github.com/repos/d-shaktiranjan/spot-tab/contributors?per_page=100';
+  await page.route(contributorsApi, (route) => route.fulfill({
+    json: [{ login: 'test-contributor', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' }],
+    headers: { 'access-control-allow-origin': '*' },
+  }));
+  await page.route('https://avatars.githubusercontent.com/**', (route) => route.fulfill({
+    contentType: 'image/png',
+    path: resolve(root, 'assets/spot-48.png'),
+  }));
   await page.goto('https://spot-tab.test/');
   for (const width of [1440, 716]) {
     await page.setViewportSize({ width, height: 900 });
@@ -85,6 +94,17 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
   await page.goto('https://spot-tab.test/contributors/');
+  const avatars = page.locator('#github-contributors');
+  await avatars.getByRole('link', { name: 'test-contributor' }).waitFor();
+  assert.equal(await avatars.getByRole('link').count(), 1);
+  assert.equal(await avatars.getByRole('link').getAttribute('href'), 'https://github.com/test-contributor');
+  assert.equal(await page.getByRole('link', { name: 'View contributors on GitHub' }).getAttribute('href'), 'https://github.com/d-shaktiranjan/spot-tab/graphs/contributors');
+  await page.unroute(contributorsApi);
+  await page.route(contributorsApi, (route) => route.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' } }));
+  const failedRequest = page.waitForResponse(contributorsApi);
+  await page.reload();
+  await failedRequest;
+  assert.deepEqual(await avatars.locator('img').evaluateAll((images) => images.map((image) => image.alt)), ['d-shaktiranjan', 'rahul-choudhury']);
   for (const [id, label, subject, body] of [
     ['testing', 'Join testing', 'Spot Tab – Testing contribution', 'Availability for testing:'],
     ['feedback', 'Send feedback', 'Spot Tab – Feedback', 'Feedback or suggestion:'],

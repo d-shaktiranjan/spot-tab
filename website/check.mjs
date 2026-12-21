@@ -8,7 +8,13 @@ import { parseSearch, findTabs } from '../src/js/search.js';
 const root = dirname(fileURLToPath(import.meta.url));
 const out = resolve(root, 'dist');
 const { version } = JSON.parse(await readFile(resolve(root, '../manifest.json'), 'utf8'));
-const paths = ['index.html', 'guide/index.html', 'changelog/index.html', 'contributors/index.html', 'privacy/index.html'];
+const paths = [
+  'index.html',
+  'guide/index.html',
+  'changelog/index.html',
+  'contributors/index.html',
+  'privacy/index.html',
+];
 
 for (const path of paths) {
   const file = resolve(out, path);
@@ -27,16 +33,53 @@ assert.match(home, /<dialog id="demo"/);
 assert.match(home, /data-open-demo/);
 assert.doesNotMatch(home, /What’s new in v|Keep your tabs within reach\./);
 assert.match(home, /chromewebstore\.google\.com/);
-assert.match(home, /href="\.\/guide\/#shortcut-conflicts"/);
-assert.match(home, /href="\.\/guide\/#palette-position"/);
+assert.doesNotMatch(
+  home,
+  /Shortcut not working|Why does the palette position change|#shortcut-conflicts|#palette-position/,
+);
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
 const changelog = await readFile(resolve(out, 'changelog/index.html'), 'utf8');
-const latestHeadings = [...changelog.matchAll(/<h2\b[^>]*>([^<]+)<span\b[^>]*>Latest<\/span><\/h2>/g)];
-assert.deepEqual(latestHeadings.map(([, number]) => number), [version]);
-for (const text of ['id="shortcut-conflicts"', 'Quick Commands', 'Settings → System → Shortcuts', 'Edit shortcut', 'id="palette-position"', 'browser security restrictions', 'Palette appearance', 'Always open in the top-right']) assert.ok(guide.includes(text));
+const latestHeadings = [
+  ...changelog.matchAll(/<h2\b[^>]*>([^<]+)<span\b[^>]*>Latest<\/span><\/h2>/g),
+];
+assert.deepEqual(
+  latestHeadings.map(([, number]) => number),
+  [version],
+);
+for (const text of [
+  'id="shortcut-conflicts"',
+  'Quick Commands',
+  'Settings → System → Shortcuts',
+  'Edit shortcut',
+  'id="palette-position"',
+  'browser security restrictions',
+  'Palette appearance',
+  'Always open in the top-right',
+])
+  assert.ok(guide.includes(text));
 for (const filter of [':tab', ':act', ':ref', ':gref', ':prev']) assert.ok(guide.includes(filter));
 const contributors = await readFile(resolve(out, 'contributors/index.html'), 'utf8');
-for (const text of ['Rahul Choudhury', 'design suggestions and UI/UX guidance', '/pull/1', '/pull/5', 'Ways to contribute', 'Join testing', 'mailto:debatashaktiranjan@gmail.com?subject=', 'Availability for testing:', 'Spot Tab – Feedback', 'Feedback or suggestion:', 'Send feedback', '/blob/main/CONTRIBUTING.md']) assert.ok(contributors.includes(text), text);
+for (const text of [
+  'id="github-contributors"',
+  'https://avatars.githubusercontent.com/u/51184377?v=4',
+  'https://avatars.githubusercontent.com/u/52797278?v=4',
+  'View contributors on GitHub',
+  '/graphs/contributors',
+  'contributors.mjs',
+  'Ways to contribute',
+  'Join testing',
+  'mailto:debatashaktiranjan@gmail.com?subject=',
+  'Availability for testing:',
+  'Spot Tab – Feedback',
+  'Feedback or suggestion:',
+  'Send feedback',
+  '/blob/main/CONTRIBUTING.md',
+])
+  assert.ok(contributors.includes(text), text);
+assert.doesNotMatch(
+  contributors,
+  /Added keyboard navigation|Fixed the overlay|design suggestions and UI\/UX guidance/,
+);
 assert.equal([...contributors.matchAll(/<details\b([^>]*)>/g)].length, 2);
 assert.doesNotMatch(contributors, /<details\b[^>]*\bopen\b/);
 assert.match(contributors, /href="\.\.\/contributors\/" aria-current="page"/);
@@ -47,15 +90,22 @@ assert.equal(markdown('## Test\n\n- **Bold** and `key`.').includes('<strong>Bold
 assert.equal(markdown('<script>alert(1)</script>').includes('<script>'), false);
 const { scope, query } = parseSearch(':tab node');
 assert.equal(scope, 'tab');
-assert.deepEqual(findTabs(sampleTabs, query).map(({ title }) => title), ['Node.js documentation']);
+assert.deepEqual(
+  findTabs(sampleTabs, query).map(({ title }) => title),
+  ['Node.js documentation'],
+);
 const css = await readFile(resolve(out, 'assets/site.css'), 'utf8');
-for (const selector of ['.max-w-5xl', '.button-primary', '.palette-frame']) assert.ok(css.includes(selector));
+for (const selector of ['.max-w-5xl', '.button-primary', '.palette-frame'])
+  assert.ok(css.includes(selector));
 const demoHtml = await readFile(resolve(out, 'demo/html/palette.html'), 'utf8');
 const extensionHtml = await readFile(resolve(root, '../src/html/palette.html'), 'utf8');
 assert.equal(demoHtml, extensionHtml.replace('../js/palette.js', '../js/demo.mjs'));
 const extensionCss = await readFile(resolve(root, '../src/css/palette.css'), 'utf8');
 assert.equal(await readFile(resolve(out, 'demo/css/palette.css'), 'utf8'), extensionCss);
-assert.equal(await readFile(resolve(out, 'demo/js/palette-results.js'), 'utf8'), await readFile(resolve(root, '../src/js/palette-results.js'), 'utf8'));
+assert.equal(
+  await readFile(resolve(out, 'demo/js/palette-results.js'), 'utf8'),
+  await readFile(resolve(root, '../src/js/palette-results.js'), 'utf8'),
+);
 assert.match(home, /id="demo-preview"[^>]*src="\.\/demo\/html\/palette\.html\?preview=1"/);
 assert.match(home, /id="demo-frame"[^>]*data-src="\.\/demo\/html\/palette\.html"/);
 console.log('Website checks passed: all pages, links, version, content, CSS and sample search.');

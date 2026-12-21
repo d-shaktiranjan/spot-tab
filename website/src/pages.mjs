@@ -62,8 +62,6 @@ export function home(version) {
   <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted">Find open tabs, manage tab groups, run browser actions and launch sites from one command palette. Spend less time looking for tabs and more time working.</p>
   <div class="mt-8 flex flex-wrap gap-3"><a class="button button-primary" href="${store}">Install from Chrome Web Store ${external}</a><button id="try-demo" class="button button-secondary" type="button" data-open-demo>Try Spot Tab <kbd class="border-[#55515a]">⌘ ⇧ P</kbd></button></div>
   <p class="mt-4 text-sm text-muted">Also open with <kbd>Ctrl Shift P</kbd> on Windows and Linux.</p>
-  <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted"><strong class="text-ink">Shortcut not working?</strong> In Brave, <kbd>⌘ Shift P</kbd> may already be assigned to Quick Commands. <a class="text-ink underline" href="./guide/#shortcut-conflicts">Resolve the conflict or change Spot Tab’s shortcut.</a></p>
-  <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted"><strong class="text-ink">Why does the palette position change?</strong> Spot Tab uses a toolbar popup on protected browser pages, such as New Tab and browser Settings. <a class="text-ink underline" href="./guide/#palette-position">Learn why and how to always open it in the top-right.</a></p>
 </section>
 <section class="overflow-hidden rounded-xl border border-line bg-[#201f22]" aria-label="Spot Tab demo preview">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted"><span>Interactive preview</span><span>Sample tabs only</span></div>
@@ -109,8 +107,8 @@ function emailTemplate(email, buttonLabel) {
 }
 
 export function contributorsPage(version) {
-  const credits = contributors
-    .map(({ name, contributions }) => `<div class="border-t border-line py-5"><h3 class="text-base font-semibold">${escapeHtml(name)}</h3><ul>${contributions.map(({ description, pullRequest }) => `<li>${escapeHtml(description)}${pullRequest ? ` <a href="${github}/pull/${pullRequest}">#${pullRequest}</a>` : ''}</li>`).join('')}</ul></div>`)
+  const avatars = contributors
+    .map(({ login, avatarUrl }) => `<a class="rounded-full" href="https://github.com/${escapeHtml(login)}" title="${escapeHtml(login)}"><img class="rounded-full border border-line bg-panel object-cover" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(login)}" width="48" height="48"></a>`)
     .join('');
 
   return documentPage(
@@ -119,8 +117,9 @@ export function contributorsPage(version) {
     'Contributors',
     `<p>Spot Tab is open source. Thank you to everyone who helps improve it through code, testing, feedback and documentation.</p>
     <h2>With thanks</h2>
-    ${credits}
-    <p>Future contributors will be recognized here. See also the <a href="${github}/graphs/contributors">GitHub contributor history</a>.</p>
+    <div id="github-contributors" class="flex flex-wrap gap-3" data-api="${github.replace('github.com/', 'api.github.com/repos/')}/contributors?per_page=100">${avatars}</div>
+    <p><a class="inline-flex items-center gap-2" href="${github}/graphs/contributors">View contributors on GitHub ${external}</a></p>
+    <script type="module" src="../assets/contributors.mjs"></script>
     <h2>Ways to contribute</h2>
     <p>For testing and feedback, contact <a class="wrap-break-word" href="mailto:${escapeHtml(testingEmail.address)}">${escapeHtml(testingEmail.address)}</a>.</p>
     <section id="testing" class="border-t border-line py-4">

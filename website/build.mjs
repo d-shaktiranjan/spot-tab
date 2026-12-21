@@ -77,7 +77,7 @@ for (const [path, page] of Object.entries(pages)) {
   await writeFile(resolve(out, path), page);
 }
 await writeFile(resolve(out, 'assets/site.css'), compiler.build([...candidates]));
-await cp(resolve(root, 'src/demo-host.mjs'), resolve(out, 'assets/demo-host.mjs'));
+for (const path of ['demo-host.mjs', 'contributors.mjs']) await cp(resolve(root, 'src', path), resolve(out, 'assets', path));
 for (const dir of ['html', 'css', 'js', 'icons']) await mkdir(resolve(out, 'demo', dir), { recursive: true });
 const palette = await read('src/html/palette.html');
 await writeFile(resolve(out, 'demo/html/palette.html'), palette.replace('../js/palette.js', '../js/demo.mjs'));

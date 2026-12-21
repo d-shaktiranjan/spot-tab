@@ -5,14 +5,8 @@ export const github = 'https://github.com/d-shaktiranjan/spot-tab';
 const contactEmail = 'debatashaktiranjan@gmail.com';
 
 export const contributors = [
-  {
-    name: 'Rahul Choudhury',
-    contributions: [
-      { description: 'Added keyboard navigation with Ctrl N and Ctrl P and improved search-field focus.', pullRequest: 1 },
-      { description: 'Fixed the overlay so it appears only after its height is measured, preventing an oversized empty panel from flashing.', pullRequest: 5 },
-      { description: 'Provided design suggestions and UI/UX guidance to improve the overall Spot Tab experience.' },
-    ],
-  },
+  { login: 'd-shaktiranjan', avatarUrl: 'https://avatars.githubusercontent.com/u/51184377?v=4' },
+  { login: 'rahul-choudhury', avatarUrl: 'https://avatars.githubusercontent.com/u/52797278?v=4' },
 ];
 
 export const testingEmail = {
