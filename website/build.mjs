@@ -3,11 +3,12 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'tailwindcss';
+import { siteUrl, socialImage } from './src/content.mjs';
 import { contributorsPage } from './src/pages/contributors.mjs';
 import { renderGuide, renderReleaseHistory } from './src/pages/documents.mjs';
 import { home } from './src/pages/home.mjs';
 import { documentPage } from './src/pages/layout.mjs';
-import { markdown } from './src/markdown.mjs';
+import { escapeHtml, markdown } from './src/markdown.mjs';
 
 const websiteRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(websiteRoot, '..');
@@ -94,6 +95,19 @@ async function copySiteAssets() {
     const name = `spot-${size}.png`;
     await copyOutput(repositoryRoot, 'src/icons/' + name, 'assets/' + name);
   }
+  await copyOutput(resolve(websiteRoot, 'src'), socialImage.path, socialImage.path);
+}
+
+function renderSitemap(pages) {
+  const entries = Object.keys(pages).map((path) => {
+    const url = new URL(path.replace(/index\.html$/, ''), siteUrl).href;
+    return `  <url><loc>${escapeHtml(url)}</loc></url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
+</urlset>
+`;
 }
 
 async function copyDemoAssets() {
@@ -127,9 +141,9 @@ async function build() {
   }
 
   await writeOutput('assets/site.css', styles);
+  await writeOutput('sitemap.xml', renderSitemap(pages));
   await copySiteAssets();
   await copyDemoAssets();
-  await writeOutput('.nojekyll', '');
   console.log('Built Spot Tab website v' + version);
 }
 

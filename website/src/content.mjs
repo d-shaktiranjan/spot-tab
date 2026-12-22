@@ -1,6 +1,14 @@
 export const store =
   'https://chromewebstore.google.com/detail/spot-tab/ehpjoainpaecnihgoaeheioblgaapjda';
 export const github = 'https://github.com/d-shaktiranjan/spot-tab';
+export const siteUrl = 'https://spot-tab.shaktiranjan.dev/';
+
+export const socialImage = {
+  path: 'assets/spot-tab-social.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Spot Tab — Your browser, from the keyboard. A command palette shows matching browser tabs.',
+};
 
 const contactEmail = 'debatashaktiranjan@gmail.com';
 

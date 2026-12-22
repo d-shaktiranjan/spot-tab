@@ -30,6 +30,4 @@ The Contributors page loads contributor avatars from the public GitHub contribut
 
 ## Deploy
 
-In GitHub, open **Settings → Pages**, then select **GitHub Actions** as the source. The Spot Tab website workflow builds on pull requests and deploys from main when relevant files change. It can also be run manually from the Actions tab. No additional secrets are required.
-
-The expected default address is https://d-shaktiranjan.github.io/spot-tab/ once Pages is enabled and the first deployment succeeds.
+Vercel hosts the [Spot Tab website](https://spot-tab.shaktiranjan.dev/). The website’s GitHub Actions workflow runs build and browser checks.

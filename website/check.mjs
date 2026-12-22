@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { siteUrl, socialImage, store } from './src/content.mjs';
 import { markdown } from './src/markdown.mjs';
 import { sampleTabs } from './src/sample-tabs.mjs';
 import { parseSearch, findTabs } from '../src/js/search.js';
@@ -16,11 +17,30 @@ const paths = [
   'contributors/index.html',
   'privacy/index.html',
 ];
+const urls = paths.map((path) => new URL(path.replace(/index\.html$/, ''), siteUrl).href);
+const descriptions = new Set();
+const imageUrl = new URL(socialImage.path, siteUrl).href;
 
-for (const path of paths) {
+for (const [index, path] of paths.entries()) {
   const file = resolve(out, path);
   const html = await readFile(file, 'utf8');
   assert.ok(html.includes('v' + version), path + ' version');
+  const description = html.match(/<meta name="description" content="([^"]+)">/)?.[1];
+  assert.ok(description, path + ' description');
+  descriptions.add(description);
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+  assert.ok(title, path + ' title');
+  for (const tag of [
+    `<link rel="canonical" href="${urls[index]}">`,
+    `<meta property="og:url" content="${urls[index]}">`,
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${description}">`,
+    `<meta property="og:image" content="${imageUrl}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:image" content="${imageUrl}">`,
+  ]) {
+    assert.ok(html.includes(tag), path + ' ' + tag);
+  }
   assert.match(html, /href="https:\/\/shaktiranjan\.dev\/">Shakti Ranjan Debata<\/a>/);
   for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|#|mailto:)/.test(link)) continue;
@@ -29,7 +49,19 @@ for (const path of paths) {
     assert.ok((await stat(destination)).isFile(), path + ': ' + link);
   }
 }
+assert.equal(descriptions.size, paths.length);
+const sitemap = await readFile(resolve(out, 'sitemap.xml'), 'utf8');
+assert.deepEqual(
+  [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url),
+  urls,
+);
+assert.ok((await stat(resolve(out, socialImage.path))).size > 0);
 const home = await readFile(resolve(out, 'index.html'), 'utf8');
+const software = JSON.parse(home.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+assert.equal(software['@type'], 'SoftwareApplication');
+assert.equal(software.url, siteUrl);
+assert.equal(software.installUrl, store);
+assert.equal(software.softwareVersion, version);
 assert.match(home, /<dialog id="demo"/);
 assert.match(home, /id="try-demo"[^>]*data-open-demo/);
 assert.equal([...home.matchAll(/data-open-demo/g)].length, 1);
@@ -44,11 +76,19 @@ assert.doesNotMatch(
 );
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
 const changelog = await readFile(resolve(out, 'changelog/index.html'), 'utf8');
-const latestHeadings = [
-  ...changelog.matchAll(/<h2\b[^>]*>([^<]+)<span\b[^>]*>Latest<\/span><\/h2>/g),
+const releaseNotes = await readFile(resolve(root, '../CHANGELOG.md'), 'utf8');
+const releaseVersions = [...releaseNotes.matchAll(/^## (.+)$/gm)].map(([, number]) =>
+  number.trim(),
+);
+const releaseHeadings = [
+  ...changelog.matchAll(/<h2 id="([^"]+)"[^>]*><a href="#([^"]+)">([^<]+)<\/a>(.*?)<\/h2>/g),
 ];
 assert.deepEqual(
-  latestHeadings.map(([, number]) => number),
+  releaseHeadings.map(([, id, fragment, label]) => [id, fragment, label]),
+  releaseVersions.map((number) => [number, encodeURIComponent(number), number]),
+);
+assert.deepEqual(
+  releaseHeadings.filter(([, , , , badge]) => badge.includes('>Latest<')).map(([, id]) => id),
   [version],
 );
 for (const text of [

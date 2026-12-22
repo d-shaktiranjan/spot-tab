@@ -1,23 +1,27 @@
-import { markdown } from '../markdown.mjs';
+import { escapeHtml, markdown } from '../markdown.mjs';
 
 export function renderReleaseHistory(changelog, version) {
-  const releases = changelog.split(/^## /m).slice(1);
-  const latest = releases.find((release) => release.split('\n', 1)[0].trim() === version);
-  if (!latest) throw new Error('Missing changelog entry for ' + version);
+  const releases = changelog
+    .split(/^## /m)
+    .slice(1)
+    .map((release) => {
+      const [title, ...notes] = release.split('\n');
+      return { number: title.trim(), notes: notes.join('\n') };
+    });
+  if (!releases.some(({ number }) => number === version)) {
+    throw new Error('Missing changelog entry for ' + version);
+  }
 
   return releases
-    .map((release) => {
-      const content = markdown('## ' + release);
-      const heading =
-        release === latest
-          ? content
-              .replace('<h2>', '<h2 class="flex items-center gap-3">')
-              .replace(
-                '</h2>',
-                '<span class="rounded-control border border-line bg-panel px-2 py-1 text-xs font-medium text-muted">Latest</span></h2>',
-              )
-          : content;
-      return '<article>' + heading + '</article>';
+    .map(({ number, notes }) => {
+      const label = escapeHtml(number);
+      const link = `<a href="#${encodeURIComponent(number)}">${label}</a>`;
+      const latest = number === version;
+      const headingClass = latest ? ' class="flex items-center gap-3"' : '';
+      const badge = latest
+        ? '<span class="rounded-control border border-line bg-panel px-2 py-1 text-xs font-medium text-muted">Latest</span>'
+        : '';
+      return `<article><h2 id="${label}"${headingClass}>${link}${badge}</h2>${markdown(notes)}</article>`;
     })
     .join('');
 }

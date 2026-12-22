@@ -37,7 +37,7 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 
 ## Website
 
-The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, changelog, and privacy policy. See its README for local setup and GitHub Pages deployment.
+The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, changelog, and privacy policy. See its README for local setup and hosting details.
 
 ## Contributing
 
