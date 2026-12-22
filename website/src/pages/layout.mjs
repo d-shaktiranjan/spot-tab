@@ -1,4 +1,4 @@
-import { github, store } from '../content.mjs';
+import { github, siteUrl, socialImage, store } from '../content.mjs';
 import { escapeHtml } from '../markdown.mjs';
 
 export const arrow =
@@ -7,11 +7,31 @@ export const external =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
 
 const navigation = [
-  ['Home', ''],
-  ['Guide', 'guide/'],
-  ['Changelog', 'changelog/'],
-  ['Contributors', 'contributors/'],
-  ['Privacy', 'privacy/'],
+  [
+    'Home',
+    '',
+    'Spot Tab is a keyboard-first browser extension. Search open tabs, manage tab groups, and run browser commands from one palette.',
+  ],
+  [
+    'Guide',
+    'guide/',
+    'Learn how to use Spot Tab shortcuts, search filters, tab groups, and batch actions.',
+  ],
+  [
+    'Changelog',
+    'changelog/',
+    'Browse Spot Tab release notes by version, including new features, changes, and fixes.',
+  ],
+  [
+    'Contributors',
+    'contributors/',
+    'Meet the people who build Spot Tab and learn how to contribute through testing, feedback, or code.',
+  ],
+  [
+    'Privacy',
+    'privacy/',
+    'Read how Spot Tab handles browser permissions, tab information, and local data.',
+  ],
 ];
 
 function header(page, base) {
@@ -50,14 +70,52 @@ function footer(version, base) {
 }
 
 export function layout({ title, version, page, body, base = './' }) {
+  const [, path, description] = navigation.find(([label]) => label === page);
+  const url = new URL(path, siteUrl).href;
+  const imageUrl = new URL(socialImage.path, siteUrl).href;
+  const pageTitle = escapeHtml(title);
+  const pageDescription = escapeHtml(description);
+  const imageAlt = escapeHtml(socialImage.alt);
+  const software = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Spot Tab',
+    url,
+    description,
+    image: imageUrl,
+    applicationCategory: 'Browser extension',
+    softwareVersion: version,
+    installUrl: store,
+  };
+  const structuredData =
+    page === 'Home'
+      ? `\n  <script type="application/ld+json">${JSON.stringify(software).replaceAll('<', '\\u003c')}</script>`
+      : '';
+
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Spot Tab is a keyboard-first browser extension for finding, managing and launching tabs.">
+  <title>${pageTitle}</title>
+  <meta name="description" content="${pageDescription}">
+  <link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spot Tab">
+  <meta property="og:title" content="${pageTitle}">
+  <meta property="og:description" content="${pageDescription}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${imageUrl}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="${socialImage.width}">
+  <meta property="og:image:height" content="${socialImage.height}">
+  <meta property="og:image:alt" content="${imageAlt}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${pageTitle}">
+  <meta name="twitter:description" content="${pageDescription}">
+  <meta name="twitter:image" content="${imageUrl}">
+  <meta name="twitter:image:alt" content="${imageAlt}">${structuredData}
   <meta name="theme-color" content="#1c1b1d">
-  <title>${title}</title>
   <link rel="icon" href="${base}assets/spot-32.png">
   <link rel="stylesheet" href="${base}assets/site.css">
 </head>
