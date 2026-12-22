@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.2
+
+### Changed
+
+- Added a **Visit the Spot Tab website** link to the extension’s About, Settings, and What’s New pages.
+
+### Fixed
+
+- Type a search keyword such as `yt` followed by a space and press **Enter** to open the site’s homepage without entering a search term.
+
 ## 1.5.1
 
 ### Changed
