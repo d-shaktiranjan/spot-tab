@@ -44,11 +44,19 @@ assert.doesNotMatch(
 );
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
 const changelog = await readFile(resolve(out, 'changelog/index.html'), 'utf8');
-const latestHeadings = [
-  ...changelog.matchAll(/<h2\b[^>]*>([^<]+)<span\b[^>]*>Latest<\/span><\/h2>/g),
+const releaseNotes = await readFile(resolve(root, '../CHANGELOG.md'), 'utf8');
+const releaseVersions = [...releaseNotes.matchAll(/^## (.+)$/gm)].map(([, number]) =>
+  number.trim(),
+);
+const releaseHeadings = [
+  ...changelog.matchAll(/<h2 id="([^"]+)"[^>]*><a href="#([^"]+)">([^<]+)<\/a>(.*?)<\/h2>/g),
 ];
 assert.deepEqual(
-  latestHeadings.map(([, number]) => number),
+  releaseHeadings.map(([, id, fragment, label]) => [id, fragment, label]),
+  releaseVersions.map((number) => [number, encodeURIComponent(number), number]),
+);
+assert.deepEqual(
+  releaseHeadings.filter(([, , , , badge]) => badge.includes('>Latest<')).map(([, id]) => id),
   [version],
 );
 for (const text of [
