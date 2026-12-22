@@ -443,7 +443,7 @@ describe('Settings', () => {
     await url.fill('javascript:void(0)');
     await save();
     assert.match(await settings.locator('#settings-status').textContent(), /valid URL/);
-    await url.fill('http://127.0.0.1/{query}');
+    await url.fill('http://127.0.0.1/search/{query}');
     await save();
     await settings.getByText('Keywords saved.').waitFor();
     await settings.reload();
@@ -452,7 +452,7 @@ describe('Settings', () => {
     await settings.locator('#always-top-right').click();
     await settings.waitForFunction(() => !document.querySelector('#always-top-right').disabled);
     await settings.close();
-    const { frame, search } = await open();
+    const { frame, search, done } = await open();
     assert.ok(await frame.locator('#batch-toggle').isHidden());
     assert.ok(await frame.locator('#tab-count').isHidden());
     const pill = frame.locator('#path');
@@ -474,7 +474,15 @@ describe('Settings', () => {
     assert.equal(await pill.innerText(), '127.0.0.1');
     const opened = context.waitForEvent('page');
     await search.press('Enter');
-    await (await opened).waitForURL('http://127.0.0.1/Destination');
+    await (await opened).waitForURL('http://127.0.0.1/search/Destination');
+    await done();
+
+    const launcher = await open();
+    await launcher.search.pressSequentially('local   ');
+    await launcher.frame.getByRole('option', { selected: true, name: /Open website/ }).waitFor();
+    const homepage = context.waitForEvent('page');
+    await launcher.search.press('Enter');
+    await (await homepage).waitForURL('http://127.0.0.1/');
   });
 
   test('a failed settings write restores the checkbox and allows a retry', async () => {

@@ -74,14 +74,14 @@ export function newTabAction(input, keywords) {
   const [key, ...words] = query.split(/\s+/);
   const keyword = keywords.find((item) => item.key === key.toLowerCase());
   const target = words.join(' ');
-  if (keyword && (target || !keyword.url.includes('{query}'))) {
-    const url = webUrl(keyword.url, target);
+  if (keyword) {
+    const searches = keyword.url.includes('{query}');
+    const url = target || /\s$/.test(input) || !searches ? webUrl(keyword.url, target) : null;
     if (url) {
       return {
-        title:
-          target && keyword.url.includes('{query}') ? `Search for “${target}”` : 'Open website',
+        title: target && searches ? `Search for “${target}”` : 'Open website',
         description: new URL(url).hostname.replace(/^www\./, ''),
-        url,
+        url: searches && !target ? new URL('/', url).href : url,
         preferred: true,
       };
     }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { defaultPreferences } from '../src/js/preferences.js';
 import { findTabs, getTabHost, newTabAction, parseSearch, webUrl } from '../src/js/search.js';
 
 test('filters match whole words and preserve query case', () => {
@@ -36,12 +37,25 @@ test('web URLs reject credentials, non-web schemes and malformed input', () => {
   }
 });
 
-test('keyword searches encode the query and require a search term', () => {
+test('keyword searches encode the query and a bare search keyword falls back to web search', () => {
   const keywords = [{ key: 's', url: 'https://example.org/?q={query}' }];
   const result = newTabAction('S a & b', keywords);
   assert.equal(result.url, 'https://example.org/?q=a%20%26%20b');
   assert.equal(result.preferred, true);
   assert.equal(newTabAction('s', keywords).query, 's');
+});
+
+test('a search keyword followed only by whitespace opens the site homepage', () => {
+  for (const input of ['yt ', '  YT   ']) {
+    assert.deepEqual(newTabAction(input, defaultPreferences.keywords), {
+      title: 'Open website',
+      description: 'youtube.com',
+      url: 'https://www.youtube.com/',
+      preferred: true,
+    });
+  }
+  const keywords = [{ key: 'docs', url: 'https://example.org/guide' }];
+  assert.equal(newTabAction('docs ', keywords).url, 'https://example.org/guide');
 });
 
 test('new tab actions distinguish domains, blank tabs and ordinary searches', () => {
