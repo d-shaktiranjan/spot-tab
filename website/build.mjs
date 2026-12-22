@@ -144,7 +144,6 @@ async function build() {
   await writeOutput('sitemap.xml', renderSitemap(pages));
   await copySiteAssets();
   await copyDemoAssets();
-  await writeOutput('.nojekyll', '');
   console.log('Built Spot Tab website v' + version);
 }
 

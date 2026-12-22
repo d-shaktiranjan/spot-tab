@@ -1,7 +1,7 @@
 export const store =
   'https://chromewebstore.google.com/detail/spot-tab/ehpjoainpaecnihgoaeheioblgaapjda';
 export const github = 'https://github.com/d-shaktiranjan/spot-tab';
-export const siteUrl = 'https://d-shaktiranjan.github.io/spot-tab/';
+export const siteUrl = 'https://spot-tab.shaktiranjan.dev/';
 
 export const socialImage = {
   path: 'assets/spot-tab-social.jpg',
