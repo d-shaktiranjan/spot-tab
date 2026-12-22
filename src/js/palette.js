@@ -338,7 +338,7 @@ function referToGroup(group) {
   );
 }
 
-function currentRows({ scope, query }) {
+function currentRows({ scope, query }, input) {
   if (scope === 'act') return filterRows([newTabRow(''), ...paletteCommands()], query);
   if (scope === 'gref') return groupRows(query, referToGroup);
   if (scope === 'ref') {
@@ -355,7 +355,7 @@ function currentRows({ scope, query }) {
   );
   if (scope === 'tab') return tabMatches;
 
-  const create = newTabRow(query);
+  const create = newTabRow(input);
   const matchingCommands = query ? filterRows(paletteCommands(), query) : [];
   return create.action.preferred || query.toLowerCase() === 'new'
     ? [create, ...suggestions, ...tabMatches, ...matchingCommands]
@@ -599,7 +599,7 @@ function render(index = 0) {
   search.placeholder =
     step?.placeholder ??
     (activeFilter ? filterPlaceholder(activeFilter) : prefixLabel ? 'Search…' : mainPlaceholder);
-  entries = step ? step.getRows(search.value) : currentRows(mainSearch);
+  entries = step ? step.getRows(search.value) : currentRows(mainSearch, input);
   const groupTags = preferences.showGroupTag
     ? new Map(
         groups.map((group) => [
