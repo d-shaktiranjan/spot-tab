@@ -56,6 +56,9 @@
   .button {
     @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-3 text-sm font-semibold transition-colors;
   }
+  .button kbd {
+    font: inherit;
+  }
   .button-primary {
     @apply bg-accent text-canvas hover:bg-white;
   }
@@ -67,6 +70,25 @@
   }
   .nav-link[aria-current='page'] {
     @apply text-ink;
+  }
+  .mobile-nav {
+    @apply rounded-xl border border-line bg-panel shadow-lg shadow-black/20;
+    max-height: calc(100dvh - 6rem);
+    overscroll-behavior: contain;
+
+    @supports (backdrop-filter: blur(16px)) {
+      @media not (prefers-reduced-transparency: reduce) {
+        border-color: color-mix(in oklab, var(--color-accent) 18%, var(--color-line));
+        background-color: color-mix(in oklab, var(--color-panel) 82%, transparent);
+        backdrop-filter: blur(16px) saturate(1.15);
+      }
+    }
+  }
+  .mobile-nav .nav-link {
+    @apply flex min-h-11 items-center rounded-control px-3 hover:bg-ink/8 focus-visible:-outline-offset-2;
+  }
+  .mobile-nav .nav-link[aria-current='page'] {
+    @apply bg-ink/8;
   }
   .doc {
     color: var(--color-muted);

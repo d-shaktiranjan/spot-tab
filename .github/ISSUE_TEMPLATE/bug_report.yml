@@ -1,6 +1,9 @@
 name: Bug report
 description: Report something that went wrong in Spot Tab.
 body:
+  - type: markdown
+    attributes:
+      value: This report is public. Leave out private URLs and personal information.
   - type: dropdown
     id: browser
     attributes:
@@ -10,7 +13,15 @@ body:
         - Chrome Beta, Dev, or Canary
         - Brave
         - Brave Beta or Nightly
+        - Search (macOS)
         - Other
+    validations:
+      required: true
+  - type: input
+    id: extension_version
+    attributes:
+      label: Spot Tab version
+      description: Find it in About Spot Tab or in your browser’s extension manager.
     validations:
       required: true
   - type: input

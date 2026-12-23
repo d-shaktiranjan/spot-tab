@@ -5,6 +5,8 @@ export const arrow =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 export const external =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+export const disclosureChevron =
+  '<svg class="shrink-0 group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 const navigation = [
   [
@@ -16,6 +18,11 @@ const navigation = [
     'Guide',
     'guide/',
     'Learn how to use Spot Tab shortcuts, search filters, tab groups, and batch actions.',
+  ],
+  [
+    'Support',
+    'support/',
+    'Troubleshoot Spot Tab shortcuts and browser behavior, report a bug, or suggest an improvement.',
   ],
   [
     'Changelog',
@@ -35,19 +42,28 @@ const navigation = [
 ];
 
 function header(page, base) {
-  const links = navigation
-    .map(([label, href]) => {
-      const current = page === label ? ' aria-current="page"' : '';
-      return `<a class="nav-link" href="${base}${href}"${current}>${label}</a>`;
-    })
-    .join('');
+  const links =
+    navigation
+      .map(([label, href]) => {
+        const current = page === label ? ' aria-current="page"' : '';
+        return `<a class="nav-link" href="${base}${href}"${current}>${label}</a>`;
+      })
+      .join('') +
+    `<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a>`;
 
   return `<header class="border-b border-line">
-  <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-4 px-5 py-5 sm:px-8">
-    <a class="flex items-center gap-3 font-semibold tracking-tight" href="${base}"><img src="${base}assets/spot-48.png" alt="" width="32" height="32">Spot Tab</a>
-    <nav class="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label="Main navigation">
-      ${links}<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a>
-    </nav>
+  <div class="relative mx-auto max-w-5xl px-5 sm:px-8">
+    <div class="flex items-center justify-between gap-x-5 py-5">
+      <a class="flex items-center gap-3 font-semibold tracking-tight" href="${base}"><img src="${base}assets/spot-48.png" alt="" width="32" height="32">Spot Tab</a>
+      <nav class="hidden flex-wrap items-center gap-x-5 gap-y-3 md:flex" aria-label="Main navigation">${links}</nav>
+    </div>
+    <details class="group md:hidden" id="mobile-menu">
+      <summary class="absolute top-3.5 right-5 flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink group-open:text-ink sm:right-8 [&::-webkit-details-marker]:hidden">
+        Menu
+        ${disclosureChevron}
+      </summary>
+      <nav class="mobile-nav absolute top-full right-5 z-10 mt-1.5 grid w-52 overflow-y-auto p-1 sm:right-8" aria-label="Main navigation">${links}</nav>
+    </details>
   </div>
 </header>`;
 }
@@ -62,7 +78,7 @@ function footer(version, base) {
     <div class="flex flex-wrap gap-5">
       <a class="hover:text-ink" href="${base}contributors/">Contributors</a>
       <a class="hover:text-ink" href="${base}privacy/">Privacy</a>
-      <a class="hover:text-ink" href="${github}/issues">Feedback</a>
+      <a class="hover:text-ink" href="${base}support/">Support</a>
       <a class="hover:text-ink" href="${store}">Chrome Web Store</a>
     </div>
   </div>
@@ -118,6 +134,7 @@ export function layout({ title, version, page, body, base = './' }) {
   <meta name="theme-color" content="#1c1b1d">
   <link rel="icon" href="${base}assets/spot-32.png">
   <link rel="stylesheet" href="${base}assets/site.css">
+  <script type="module" src="${base}assets/mobile-menu.mjs"></script>
 </head>
 <body class="min-h-screen antialiased">
   <a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2" href="#main">Skip to content</a>
