@@ -89,7 +89,7 @@ async function buildStyles(pages) {
 }
 
 async function copySiteAssets() {
-  for (const name of ['demo-host.mjs', 'contributors.mjs']) {
+  for (const name of ['demo-host.mjs', 'contributors.mjs', 'mobile-menu.mjs']) {
     await copyOutput(websiteRoot, 'src/' + name, 'assets/' + name);
   }
 

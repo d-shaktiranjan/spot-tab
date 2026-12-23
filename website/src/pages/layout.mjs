@@ -57,12 +57,12 @@ function header(page, base) {
       <a class="flex items-center gap-3 font-semibold tracking-tight" href="${base}"><img src="${base}assets/spot-48.png" alt="" width="32" height="32">Spot Tab</a>
       <nav class="hidden flex-wrap items-center gap-x-5 gap-y-3 md:flex" aria-label="Main navigation">${links}</nav>
     </div>
-    <details class="group md:hidden">
+    <details class="group md:hidden" id="mobile-menu">
       <summary class="absolute top-3.5 right-5 flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink group-open:text-ink sm:right-8 [&::-webkit-details-marker]:hidden">
         Menu
         ${disclosureChevron}
       </summary>
-      <nav class="grid border-t border-line py-2 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center" aria-label="Main navigation">${links}</nav>
+      <nav class="mobile-nav absolute top-full right-5 z-10 mt-1.5 grid w-52 overflow-y-auto rounded-lg border border-line bg-panel p-1 shadow-lg shadow-black/20 sm:right-8" aria-label="Main navigation">${links}</nav>
     </details>
   </div>
 </header>`;
@@ -134,6 +134,7 @@ export function layout({ title, version, page, body, base = './' }) {
   <meta name="theme-color" content="#1c1b1d">
   <link rel="icon" href="${base}assets/spot-32.png">
   <link rel="stylesheet" href="${base}assets/site.css">
+  <script type="module" src="${base}assets/mobile-menu.mjs"></script>
 </head>
 <body class="min-h-screen antialiased">
   <a class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2" href="#main">Skip to content</a>

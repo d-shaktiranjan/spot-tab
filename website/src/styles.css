@@ -71,6 +71,16 @@
   .nav-link[aria-current='page'] {
     @apply text-ink;
   }
+  .mobile-nav {
+    max-height: calc(100dvh - 6rem);
+    overscroll-behavior: contain;
+  }
+  .mobile-nav .nav-link {
+    @apply flex min-h-11 items-center rounded-control px-3 hover:bg-canvas focus-visible:-outline-offset-2;
+  }
+  .mobile-nav .nav-link[aria-current='page'] {
+    @apply bg-canvas;
+  }
   .doc {
     color: var(--color-muted);
     font-size: 15px;
