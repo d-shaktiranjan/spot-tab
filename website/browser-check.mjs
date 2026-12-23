@@ -124,7 +124,7 @@ try {
   assert.equal(await demo.locator('#tab-count').innerText(), '7 tabs');
   await search.press('Escape');
   await page.locator('#demo').waitFor({ state: 'hidden' });
-  for (const path of ['guide/', 'changelog/', 'contributors/', 'privacy/']) {
+  for (const path of ['guide/', 'support/', 'changelog/', 'contributors/', 'privacy/']) {
     await page.goto('https://spot-tab.test/' + path);
     assert.equal(await page.locator('h1').isVisible(), true);
     assert.equal(

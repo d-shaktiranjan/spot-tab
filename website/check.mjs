@@ -13,6 +13,7 @@ const { version } = JSON.parse(await readFile(resolve(root, '../manifest.json'),
 const paths = [
   'index.html',
   'guide/index.html',
+  'support/index.html',
   'changelog/index.html',
   'contributors/index.html',
   'privacy/index.html',
@@ -75,6 +76,7 @@ assert.doesNotMatch(
   /Shortcut not working|Why does the palette position change|#shortcut-conflicts|#palette-position/,
 );
 const guide = await readFile(resolve(out, 'guide/index.html'), 'utf8');
+const support = await readFile(resolve(out, 'support/index.html'), 'utf8');
 const changelog = await readFile(resolve(out, 'changelog/index.html'), 'utf8');
 const releaseNotes = await readFile(resolve(root, '../CHANGELOG.md'), 'utf8');
 const releaseVersions = [...releaseNotes.matchAll(/^## (.+)$/gm)].map(([, number]) =>
@@ -95,13 +97,20 @@ for (const text of [
   'id="shortcut-conflicts"',
   'Quick Commands',
   'Settings → System → Shortcuts',
-  'Edit shortcut',
   'id="palette-position"',
-  'browser security restrictions',
   'Palette appearance',
   'Always open in the top-right',
-])
-  assert.ok(guide.includes(text));
+  'Keyboard &amp; Mouse → Shortcuts → Extensions',
+  '/issues/new?template=bug_report.yml',
+  '/issues/new?template=feature_request.yml',
+]) {
+  assert.ok(support.includes(text), text);
+}
+assert.doesNotMatch(guide, /Quick Commands|Always open in the top-right|may ask for site access/);
+for (const fragment of ['shortcut-conflicts', 'palette-position', 'split-view']) {
+  assert.ok(guide.includes(`href="../support/#${fragment}"`));
+  assert.ok(support.includes(`id="${fragment}"`));
+}
 for (const filter of [':tab', ':act', ':ref', ':gref', ':prev']) assert.ok(guide.includes(filter));
 const contributors = await readFile(resolve(out, 'contributors/index.html'), 'utf8');
 for (const text of [

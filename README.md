@@ -8,14 +8,14 @@ Spot Tab is a keyboard-first palette for finding, opening, closing, and grouping
 
 Open `brave://extensions` in Brave or `chrome://extensions` in Chrome. Enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`. If Spot Tab is already loaded, click **Reload** on its extension card.
 
-Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift P** on Windows and Linux. If the shortcut is unassigned or conflicts with another command, open **Keyboard shortcuts** from the browser’s extensions page. You can also search `settings` in the palette.
+Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift P** on Windows and Linux. For shortcut conflicts and other troubleshooting, see [Spot Tab Support](https://spot-tab.shaktiranjan.dev/support/).
 
 ## Use the palette
 
 - Search by title or URL. Use **↑** and **↓** (or **Ctrl P** and **Ctrl N**) and **Enter**, or click a result.
 - Choose **Select**, then click tabs or press **Enter** to mark them. Your selections stay checked as you search. Choose **Actions** or press **Shift Enter** to close, reload, duplicate, pin, mute, or group selected tabs. **Add to group** lets you choose an existing group or create a new one for unpinned tabs in the same window. Batch actions are on by default. Use **Enable batch tab actions** in Settings to change this.
 - Type `:` to see the search filters. Select `:tab` to list open tabs or `:act` to list actions. You can also type a filter and search term together, such as `:tab docs` or `:act scroll top` for **Scroll to top**.
-- Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**. Printing or scrolling on another tab may ask for access to its site.
+- Use `:ref` to pick a tab and run an action on it without switching to it first. For example, type `:ref docs`, select the tab, and choose **Close tab**.
 - Search **Copy clean URL** to copy the current tab’s URL with all query parameters removed. Use `:ref` to copy from another tab.
 - Use `:gref` to pick an open tab group and see its group actions. Type `:gref work` to find a group by name. Select it to rename it, change its color, fold or unfold it, ungroup or close its tabs, or open a new tab in it.
 - Type `new`, a URL, or a launch keyword such as `yt ambient music`. Search `settings` to edit keywords.
@@ -31,13 +31,11 @@ Open Spot Tab from the toolbar or press **⌘ Shift P** on macOS or **Ctrl Shift
 - **Fold group** collapses the current tab’s group. **Ungroup tabs** keeps its tabs open. **Delete group** closes every tab in the open group. Use the browser’s tab group menu to manage saved or synced copies.
 - Highlight the current tab or a new-tab result and press **Shift Enter** or right-click to see its actions.
 - Press **Esc** or press **Backspace** with an empty search field to go back one step. Press **Esc** at the top level to dismiss.
-- Spot Tab opens a centered overlay on regular webpages. On protected pages such as New Tab, it opens a toolbar popup and leaves the page and its address intact. If a browser cannot open the popup from a shortcut, click the Spot Tab toolbar button.
-- Enable **Always open in the top-right** in Spot Tab settings to use the toolbar popup on every page. The setting is off by default.
 - The total tab count is shown by default. Turn off **Show total tab count** in Spot Tab settings to hide it.
 
 ## Website
 
-The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, changelog, and privacy policy. See its README for local setup and hosting details.
+The dedicated product website lives in [`website/`](website/README.md) and includes an interactive sample palette, the extension guide, support, changelog, and privacy policy. See its README for local setup and hosting details.
 
 ## Contributing
 

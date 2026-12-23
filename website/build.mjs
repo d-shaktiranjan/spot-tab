@@ -8,6 +8,7 @@ import { contributorsPage } from './src/pages/contributors.mjs';
 import { renderGuide, renderReleaseHistory } from './src/pages/documents.mjs';
 import { home } from './src/pages/home.mjs';
 import { documentPage } from './src/pages/layout.mjs';
+import { renderSupport } from './src/pages/support.mjs';
 import { escapeHtml, markdown } from './src/markdown.mjs';
 
 const websiteRoot = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +49,7 @@ async function renderPages(version) {
   return {
     'index.html': home(version),
     'guide/index.html': documentPage('How to use Spot Tab', version, 'Guide', guide),
+    'support/index.html': documentPage('Support', version, 'Support', renderSupport()),
     'changelog/index.html': documentPage(
       'Version history',
       version,

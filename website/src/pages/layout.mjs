@@ -18,6 +18,11 @@ const navigation = [
     'Learn how to use Spot Tab shortcuts, search filters, tab groups, and batch actions.',
   ],
   [
+    'Support',
+    'support/',
+    'Troubleshoot Spot Tab shortcuts and browser behavior, report a bug, or suggest an improvement.',
+  ],
+  [
     'Changelog',
     'changelog/',
     'Browse Spot Tab release notes by version, including new features, changes, and fixes.',
@@ -62,7 +67,7 @@ function footer(version, base) {
     <div class="flex flex-wrap gap-5">
       <a class="hover:text-ink" href="${base}contributors/">Contributors</a>
       <a class="hover:text-ink" href="${base}privacy/">Privacy</a>
-      <a class="hover:text-ink" href="${github}/issues">Feedback</a>
+      <a class="hover:text-ink" href="${base}support/">Support</a>
       <a class="hover:text-ink" href="${store}">Chrome Web Store</a>
     </div>
   </div>
