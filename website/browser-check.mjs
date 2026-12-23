@@ -48,6 +48,11 @@ try {
     assert.ok(positions.length > 0 && positions.every((left) => left === positions[0]));
   }
   await page.setViewportSize({ width: 1440, height: 900 });
+  const header = page.getByRole('banner');
+  const navigation = header.getByRole('navigation', { name: 'Main navigation' });
+  const menu = header.locator('summary');
+  assert.equal(await menu.isVisible(), false);
+  assert.equal(await navigation.getByRole('link', { name: 'Support' }).isVisible(), true);
   assert.equal(
     await page.getByRole('link', { name: 'Shakti Ranjan Debata' }).getAttribute('href'),
     'https://shaktiranjan.dev/',
@@ -124,6 +129,25 @@ try {
   assert.equal(await demo.locator('#tab-count').innerText(), '7 tabs');
   await search.press('Escape');
   await page.locator('#demo').waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 320, height: 844 });
+  assert.equal(await menu.isVisible(), true);
+  assert.equal(await navigation.count(), 0);
+  await menu.focus();
+  await menu.press('Enter');
+  assert.equal(await navigation.getByRole('link').count(), 7);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await menu.press('Space');
+  assert.equal(await navigation.count(), 0);
+  await menu.click();
+  await navigation.getByRole('link', { name: 'Support' }).click();
+  await page.waitForURL('**/support/');
+  assert.equal(await navigation.count(), 0);
+  await menu.click();
+  assert.equal(
+    await navigation.getByRole('link', { name: 'Support' }).getAttribute('aria-current'),
+    'page',
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['guide/', 'support/', 'changelog/', 'contributors/', 'privacy/']) {
     await page.goto('https://spot-tab.test/' + path);
     assert.equal(await page.locator('h1').isVisible(), true);

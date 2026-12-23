@@ -40,19 +40,28 @@ const navigation = [
 ];
 
 function header(page, base) {
-  const links = navigation
-    .map(([label, href]) => {
-      const current = page === label ? ' aria-current="page"' : '';
-      return `<a class="nav-link" href="${base}${href}"${current}>${label}</a>`;
-    })
-    .join('');
+  const links =
+    navigation
+      .map(([label, href]) => {
+        const current = page === label ? ' aria-current="page"' : '';
+        return `<a class="nav-link" href="${base}${href}"${current}>${label}</a>`;
+      })
+      .join('') +
+    `<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a>`;
 
   return `<header class="border-b border-line">
-  <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-4 px-5 py-5 sm:px-8">
-    <a class="flex items-center gap-3 font-semibold tracking-tight" href="${base}"><img src="${base}assets/spot-48.png" alt="" width="32" height="32">Spot Tab</a>
-    <nav class="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label="Main navigation">
-      ${links}<a class="nav-link flex items-center gap-1" href="${github}">GitHub ${external}</a>
-    </nav>
+  <div class="relative mx-auto max-w-5xl px-5 sm:px-8">
+    <div class="flex items-center justify-between gap-x-5 py-5">
+      <a class="flex items-center gap-3 font-semibold tracking-tight" href="${base}"><img src="${base}assets/spot-48.png" alt="" width="32" height="32">Spot Tab</a>
+      <nav class="hidden flex-wrap items-center gap-x-5 gap-y-3 md:flex" aria-label="Main navigation">${links}</nav>
+    </div>
+    <details class="group md:hidden">
+      <summary class="absolute top-3.5 right-5 flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink group-open:text-ink sm:right-8 [&::-webkit-details-marker]:hidden">
+        Menu
+        <svg class="group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <nav class="grid border-t border-line py-2 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center" aria-label="Main navigation">${links}</nav>
+    </details>
   </div>
 </header>`;
 }

@@ -134,8 +134,9 @@ assert.doesNotMatch(
   contributors,
   /Added keyboard navigation|Fixed the overlay|design suggestions and UI\/UX guidance/,
 );
-assert.equal([...contributors.matchAll(/<details\b([^>]*)>/g)].length, 2);
-assert.doesNotMatch(contributors, /<details\b[^>]*\bopen\b/);
+const contributorContent = contributors.match(/<main\b[\s\S]*?<\/main>/)[0];
+assert.equal([...contributorContent.matchAll(/<details\b([^>]*)>/g)].length, 2);
+assert.doesNotMatch(contributorContent, /<details\b[^>]*\bopen\b/);
 assert.match(contributors, /href="\.\.\/contributors\/" aria-current="page"/);
 const privacy = await readFile(resolve(out, 'privacy/index.html'), 'utf8');
 assert.match(privacy, /<table>/);
