@@ -5,6 +5,8 @@ export const arrow =
   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 export const external =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+export const disclosureChevron =
+  '<svg class="shrink-0 group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 const navigation = [
   [
@@ -58,7 +60,7 @@ function header(page, base) {
     <details class="group md:hidden">
       <summary class="absolute top-3.5 right-5 flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink group-open:text-ink sm:right-8 [&::-webkit-details-marker]:hidden">
         Menu
-        <svg class="group-open:rotate-180" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        ${disclosureChevron}
       </summary>
       <nav class="grid border-t border-line py-2 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center" aria-label="Main navigation">${links}</nav>
     </details>

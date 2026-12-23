@@ -142,6 +142,17 @@ try {
   await navigation.getByRole('link', { name: 'Support' }).click();
   await page.waitForURL('**/support/');
   assert.equal(await navigation.count(), 0);
+  const faq = page.getByRole('region', { name: 'Frequently asked questions' });
+  const questions = faq.locator('details');
+  assert.equal(await questions.count(), 4);
+  assert.equal(await faq.locator('details[open]').count(), 0);
+  const firstQuestion = questions.first().locator('summary');
+  await firstQuestion.press('Enter');
+  assert.equal(await questions.first().locator('p').isVisible(), true);
+  assert.equal(await faq.locator('details[open]').count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await firstQuestion.press('Space');
+  assert.equal(await faq.locator('details[open]').count(), 0);
   await menu.click();
   assert.equal(
     await navigation.getByRole('link', { name: 'Support' }).getAttribute('aria-current'),

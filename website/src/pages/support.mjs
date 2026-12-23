@@ -1,4 +1,24 @@
 import { github } from '../content.mjs';
+import { disclosureChevron } from './layout.mjs';
+
+const faqs = [
+  [
+    'Can I reopen a tab I closed by mistake?',
+    'Choose <strong>Reopen closed tab</strong> in the palette to restore the most recently closed individual tab.',
+  ],
+  [
+    'Can I use Spot Tab in Incognito?',
+    'In Chrome, open <code>chrome://extensions</code>, select <strong>Details</strong> for Spot Tab, and turn on <strong>Allow in Incognito</strong>. Regular and Incognito tabs stay separate in search results.',
+  ],
+  [
+    'Does Spot Tab send my tab titles or URLs to a server?',
+    'Spot Tab uses tab titles and URLs locally to show matches. When you open a site or run a web search, your browser sends that request to the site or search provider.',
+  ],
+  [
+    'Where do I find my Spot Tab version?',
+    'Search for <strong>About Spot Tab</strong> in the palette. If the palette won’t open, look in your browser’s extension manager.',
+  ],
+];
 
 export function renderSupport() {
   return `
@@ -33,6 +53,23 @@ export function renderSupport() {
 
       <h3 id="site-access">Print or scroll asks for site access</h3>
       <p>Printing or scrolling on another tab selected with <code>:ref</code> may require access to that site. Print, scroll, and hard reload are unavailable on protected pages such as New Tab. See the <a href="../privacy/">privacy policy</a> for how to revoke a site grant.</p>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <div class="divide-y divide-line border-y border-line">
+        ${faqs
+          .map(
+            ([question, answer]) => `<details class="group">
+          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium hover:text-ink group-open:text-ink [&::-webkit-details-marker]:hidden">
+            ${question}
+            ${disclosureChevron}
+          </summary>
+          <p class="mt-0! max-w-[68ch] pb-1">${answer}</p>
+        </details>`,
+          )
+          .join('')}
+      </div>
     </section>
 
     <section aria-labelledby="feedback">
