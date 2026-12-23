@@ -62,7 +62,7 @@ function header(page, base) {
         Menu
         ${disclosureChevron}
       </summary>
-      <nav class="mobile-nav absolute top-full right-5 z-10 mt-1.5 grid w-52 overflow-y-auto rounded-lg border border-line bg-panel p-1 shadow-lg shadow-black/20 sm:right-8" aria-label="Main navigation">${links}</nav>
+      <nav class="mobile-nav absolute top-full right-5 z-10 mt-1.5 grid w-52 overflow-y-auto p-1 sm:right-8" aria-label="Main navigation">${links}</nav>
     </details>
   </div>
 </header>`;
