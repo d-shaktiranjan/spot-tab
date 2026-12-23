@@ -144,7 +144,7 @@ try {
   assert.equal(await navigation.count(), 0);
   const faq = page.getByRole('region', { name: 'Frequently asked questions' });
   const questions = faq.locator('details');
-  assert.equal(await questions.count(), 4);
+  assert.equal(await questions.count(), 5);
   assert.equal(await faq.locator('details[open]').count(), 0);
   const firstQuestion = questions.first().locator('summary');
   await firstQuestion.press('Enter');

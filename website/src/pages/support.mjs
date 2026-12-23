@@ -12,11 +12,15 @@ const faqs = [
   ],
   [
     'Does Spot Tab send my tab titles or URLs to a server?',
-    'Spot Tab uses tab titles and URLs locally to show matches. When you open a site or run a web search, your browser sends that request to the site or search provider.',
+    '<strong>No.</strong> Spot Tab has no backend and sends no data to a server. Your tab titles, URLs, and preferences stay in your browser. When you open a site or run a web search, your browser sends that request to the site or search provider.',
   ],
   [
     'Where do I find my Spot Tab version?',
     'Search for <strong>About Spot Tab</strong> in the palette. If the palette won’t open, look in your browser’s extension manager.',
+  ],
+  [
+    'Why is my installed version different from the version on the website?',
+    '<strong>About Spot Tab</strong> shows the version installed in your browser. The website can show a newer release while Google reviews the update. Once it’s approved and published in the Chrome Web Store, Chrome installs it automatically on its next available update cycle.',
   ],
 ];
 
