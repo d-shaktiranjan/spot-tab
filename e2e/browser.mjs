@@ -25,6 +25,47 @@ after(stopBrowser);
 beforeEach(resetBrowser);
 
 describe('Palette navigation', () => {
+  test('wheel scrolling stays inside the palette while it is open', async () => {
+    const initialScroll = 400;
+    await page.evaluate((top) => window.scrollTo(0, top), initialScroll);
+    const { frame, search, done } = await open();
+    const results = frame.locator('#results-viewport');
+    const pageScroll = () => page.evaluate(() => window.scrollY);
+    const wheel = async (delta) => {
+      await page.mouse.wheel(0, delta);
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    };
+
+    await results.hover();
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.fill(':act');
+    await results.hover();
+    await wheel(200);
+    await frame.waitForFunction(() => document.getElementById('results-viewport').scrollTop > 0);
+    await wheel(4000);
+    await frame.waitForFunction(() => {
+      const viewport = document.getElementById('results-viewport');
+      return viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+    });
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.hover();
+    await wheel(200);
+    await page.mouse.move(4, 4);
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.press('Escape');
+    await done();
+    await wheel(200);
+    await page.waitForFunction((top) => window.scrollY > top, initialScroll);
+  });
+
   test('overlay renders tab status, filters and accessible keyboard selection, then restores focus', async () => {
     await fixture('Beta');
     await page.bringToFront();

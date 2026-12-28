@@ -29,6 +29,7 @@ export function mountOverlay(url, blurBackground) {
     display: 'grid',
     'place-items': 'start center',
     background: 'transparent',
+    'touch-action': 'pinch-zoom',
     'box-sizing': 'border-box',
     'z-index': '2147483647',
   };
@@ -94,6 +95,13 @@ export function mountOverlay(url, blurBackground) {
   host.addEventListener('mousedown', (event) => {
     if (event.composedPath()[0] === host) close();
   });
+  host.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey) event.preventDefault();
+    },
+    { passive: false },
+  );
   document.documentElement.append(host);
   host.showPopover?.();
   frame.focus();
