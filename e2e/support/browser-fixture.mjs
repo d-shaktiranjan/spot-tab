@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 export let context, worker, page, base;
+export const toolbarShortcutKey = process.platform === 'darwin' ? 'P' : 'Y';
 let root;
 export async function startBrowser() {
   root = await mkdtemp(join(tmpdir(), 'spot-tab-'));
@@ -15,6 +16,8 @@ export async function startBrowser() {
   // Playwright cannot click a toolbar icon to grant activeTab. Only the disposable
   // copy gets fixture access and a way to invoke the same launcher directly.
   manifest.host_permissions = ['http://127.0.0.1/*'];
+  // Chromium leaves Ctrl+Shift+P unassigned on Linux. Give the fixture a usable binding.
+  manifest.commands['open-spot-tab'].suggested_key.default = 'Ctrl+Shift+Y';
   await writeFile(join(extension, 'manifest.json'), JSON.stringify(manifest));
   await writeFile(
     join(extension, 'CHANGELOG.md'),

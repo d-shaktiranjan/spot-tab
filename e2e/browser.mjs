@@ -8,6 +8,7 @@ import {
   worker,
   page,
   base,
+  toolbarShortcutKey,
   fixture,
   tabs,
   groups,
@@ -26,6 +27,11 @@ beforeEach(resetBrowser);
 
 describe('Palette navigation', () => {
   test('the launch shortcut closes the toolbar popup', async () => {
+    const shortcut = await worker.evaluate(async () => {
+      const commands = await chrome.commands.getAll();
+      return commands.find(({ name }) => name === 'open-spot-tab')?.shortcut;
+    });
+    assert.ok(shortcut?.endsWith(toolbarShortcutKey), `Unexpected toolbar shortcut: ${shortcut}`);
     await worker.evaluate(() => chrome.storage.local.set({ alwaysTopRight: true }));
     const launch = () => worker.evaluate(() => globalThis.openForTest());
     const cdp = await context.newCDPSession(page);
@@ -52,7 +58,8 @@ describe('Palette navigation', () => {
                 }
                 const mac = navigator.platform.startsWith('Mac');
                 document.querySelector('#search').dispatchEvent(new KeyboardEvent('keydown', {
-                  key: 'P', code: 'KeyP', bubbles: true, cancelable: true,
+                  key: '${toolbarShortcutKey}', code: 'Key${toolbarShortcutKey}',
+                  bubbles: true, cancelable: true,
                   shiftKey: true, metaKey: mac, ctrlKey: !mac,
                 }));
               })()
