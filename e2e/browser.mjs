@@ -416,6 +416,35 @@ describe('Split view', () => {
 });
 
 describe('Settings', () => {
+  test('page background blur defaults on and follows the saved setting', async () => {
+    const checkBackdrop = async (expected) => {
+      const { frame, done } = await open();
+      const element = await frame.frameElement();
+      const filter = await element.evaluate((iframe) => {
+        const backdrop = iframe.previousElementSibling;
+        return backdrop ? getComputedStyle(backdrop).backdropFilter : 'none';
+      });
+      assert.equal(filter, expected);
+      await page.mouse.click(4, 4);
+      await done();
+    };
+
+    await checkBackdrop('blur(3px)');
+    const settings = await context.newPage();
+    await settings.goto(base + 'settings.html');
+    const blur = settings.getByRole('checkbox', { name: 'Blur page background' });
+    await blur.uncheck();
+    await settings.locator('#blur-background:enabled:not(:checked)').waitFor();
+    await settings.reload();
+    await settings.locator('#blur-background:enabled:not(:checked)').waitFor();
+    await checkBackdrop('none');
+
+    await settings.bringToFront();
+    await blur.check();
+    await settings.locator('#blur-background:enabled:checked').waitFor();
+    await checkBackdrop('blur(3px)');
+  });
+
   test('settings persist, validate keywords, and affect the next launcher', async () => {
     const settings = await context.newPage();
     await settings.goto(base + 'settings.html');

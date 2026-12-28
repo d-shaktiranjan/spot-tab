@@ -1,5 +1,6 @@
 export const defaultPreferences = {
   alwaysTopRight: false,
+  blurBackground: true,
   showTabCount: true,
   showGroupTag: false,
   enableBatchActions: true,
