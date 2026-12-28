@@ -25,6 +25,48 @@ after(stopBrowser);
 beforeEach(resetBrowser);
 
 describe('Palette navigation', () => {
+  test('the launch shortcut closes the toolbar popup', async () => {
+    await worker.evaluate(() => chrome.storage.local.set({ alwaysTopRight: true }));
+    const launch = () => worker.evaluate(() => globalThis.openForTest());
+    const cdp = await context.newCDPSession(page);
+    const popupTargets = async () => {
+      const { targetInfos } = await cdp.send('Target.getTargets');
+      return targetInfos.filter(({ url }) => url === base + 'palette.html');
+    };
+
+    try {
+      await launch();
+      const [{ targetId }] = await waitForState(popupTargets, (targets) => targets.length === 1);
+      // Playwright does not expose extension action popups as Page objects.
+      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId });
+      await cdp.send('Target.sendMessageToTarget', {
+        sessionId,
+        message: JSON.stringify({
+          id: 1,
+          method: 'Runtime.evaluate',
+          params: {
+            expression: `
+              (async () => {
+                while (document.querySelector('.palette')?.hidden ?? true) {
+                  await new Promise(requestAnimationFrame);
+                }
+                const mac = navigator.platform.startsWith('Mac');
+                document.querySelector('#search').dispatchEvent(new KeyboardEvent('keydown', {
+                  key: 'P', code: 'KeyP', bubbles: true, cancelable: true,
+                  shiftKey: true, metaKey: mac, ctrlKey: !mac,
+                }));
+              })()
+            `,
+            awaitPromise: true,
+          },
+        }),
+      });
+      await waitForState(popupTargets, (targets) => targets.length === 0);
+    } finally {
+      await cdp.detach();
+    }
+  });
+
   test('wheel scrolling stays inside the palette while it is open', async () => {
     const initialScroll = 400;
     await page.evaluate((top) => window.scrollTo(0, top), initialScroll);

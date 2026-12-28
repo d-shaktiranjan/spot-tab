@@ -83,6 +83,11 @@ async function openPalette(tab) {
 }
 
 async function openToolbarPopup(active) {
+  const dismissed = await chrome.runtime
+    .sendMessage({ type: 'dismiss-toolbar-popup', windowId: active.windowId })
+    .catch(() => false);
+  if (dismissed) return;
+
   try {
     await chrome.action.openPopup({ windowId: active.windowId });
   } catch {
