@@ -76,6 +76,12 @@ try {
   });
   await page.getByRole('button', { name: 'Try Spot Tab' }).click();
   await page.locator('#demo[data-ready]').waitFor();
+  assert.equal(
+    await page
+      .locator('#demo')
+      .evaluate((dialog) => getComputedStyle(dialog, '::backdrop').backdropFilter),
+    'blur(3px)',
+  );
   const demo = page.frameLocator('#demo-frame');
   const search = demo.getByRole('combobox');
   await search.waitFor();
@@ -154,15 +160,15 @@ try {
   await page.waitForURL('**/support/');
   assert.equal(await navigation.count(), 0);
   const faq = page.getByRole('region', { name: 'Frequently asked questions' });
-  const questions = faq.locator('details');
-  assert.equal(await questions.count(), 5);
+  const blurQuestion = faq
+    .locator('summary')
+    .filter({ hasText: 'How do I turn off the page blur?' });
   assert.equal(await faq.locator('details[open]').count(), 0);
-  const firstQuestion = questions.first().locator('summary');
-  await firstQuestion.press('Enter');
-  assert.equal(await questions.first().locator('p').isVisible(), true);
+  await blurQuestion.press('Enter');
+  assert.equal(await faq.getByText('Blur page background', { exact: true }).isVisible(), true);
   assert.equal(await faq.locator('details[open]').count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await firstQuestion.press('Space');
+  await blurQuestion.press('Space');
   assert.equal(await faq.locator('details[open]').count(), 0);
   await menu.click();
   assert.equal(
