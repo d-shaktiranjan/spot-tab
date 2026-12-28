@@ -137,6 +137,7 @@ async function build() {
   const styles = await buildStyles(pages);
 
   await rm(outputRoot, { recursive: true, force: true });
+  await cp(resolve(websiteRoot, 'public'), outputRoot, { recursive: true });
 
   for (const [path, content] of Object.entries(pages)) {
     await writeOutput(path, content);

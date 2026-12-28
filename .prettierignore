@@ -2,3 +2,5 @@
 **/node_modules/
 **/.pnpm-store/
 **/pnpm-lock.yaml
+# Preserve Google's verification file exactly as downloaded.
+/website/public/google42da41f9fabaef80.html
