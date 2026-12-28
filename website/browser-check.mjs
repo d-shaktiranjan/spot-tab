@@ -133,8 +133,19 @@ try {
   await page.getByRole('button', { name: 'Try Spot Tab' }).click();
   await page.locator('#demo[data-ready]').waitFor();
   assert.equal(await demo.locator('#tab-count').innerText(), '7 tabs');
+  const dialog = page.locator('#demo');
+  await dialog.evaluate((element) => {
+    const observer = new MutationObserver(() => {
+      if (element.open) return;
+      observer.disconnect();
+      const frame = element.querySelector('iframe');
+      element.dataset.resetOnDismissal = String(!frame.hasAttribute('src'));
+    });
+    observer.observe(element, { attributeFilter: ['open'] });
+  });
   await search.press('Escape');
-  await page.locator('#demo').waitFor({ state: 'hidden' });
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await dialog.getAttribute('data-reset-on-dismissal'), 'true');
   await page.setViewportSize({ width: 320, height: 844 });
   assert.equal(await menu.isVisible(), true);
   assert.equal(await navigation.count(), 0);
