@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0
+
+### Added
+
+- The centered palette now slightly blurs the background on regular webpages. Blur is on by default. Toggle **Blur page background** under **Settings → Palette appearance**. Browser pages such as New Tab and browser settings use the toolbar popup.
+
+### Fixed
+
+- Scrolling the centered palette keeps the underlying webpage in place, even when the results reach the end of the list.
+- Pressing the assigned launch shortcut again closes the top-right toolbar popup.
+
 ## 1.5.2
 
 ### Changed
