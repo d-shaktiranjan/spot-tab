@@ -34,6 +34,12 @@ bindCheckbox(
   'Could not save the launcher position. Try again.',
 );
 bindCheckbox(
+  'blurBackground',
+  'blur-background',
+  'blur-background-status',
+  'Could not save the background blur setting. Try again.',
+);
+bindCheckbox(
   'showTabCount',
   'show-tab-count',
   'tab-count-status',

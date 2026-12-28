@@ -8,6 +8,7 @@ import {
   worker,
   page,
   base,
+  toolbarShortcutKey,
   fixture,
   tabs,
   groups,
@@ -25,6 +26,95 @@ after(stopBrowser);
 beforeEach(resetBrowser);
 
 describe('Palette navigation', () => {
+  test('the launch shortcut closes the toolbar popup', async () => {
+    const shortcut = await worker.evaluate(async () => {
+      const commands = await chrome.commands.getAll();
+      return commands.find(({ name }) => name === 'open-spot-tab')?.shortcut;
+    });
+    assert.ok(shortcut?.endsWith(toolbarShortcutKey), `Unexpected toolbar shortcut: ${shortcut}`);
+    await worker.evaluate(() => chrome.storage.local.set({ alwaysTopRight: true }));
+    const launch = () => worker.evaluate(() => globalThis.openForTest());
+    const cdp = await context.newCDPSession(page);
+    const popupTargets = async () => {
+      const { targetInfos } = await cdp.send('Target.getTargets');
+      return targetInfos.filter(({ url }) => url === base + 'palette.html');
+    };
+
+    try {
+      await launch();
+      const [{ targetId }] = await waitForState(popupTargets, (targets) => targets.length === 1);
+      // Playwright does not expose extension action popups as Page objects.
+      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId });
+      await cdp.send('Target.sendMessageToTarget', {
+        sessionId,
+        message: JSON.stringify({
+          id: 1,
+          method: 'Runtime.evaluate',
+          params: {
+            expression: `
+              (async () => {
+                while (document.querySelector('.palette')?.hidden ?? true) {
+                  await new Promise(requestAnimationFrame);
+                }
+                const mac = navigator.platform.startsWith('Mac');
+                document.querySelector('#search').dispatchEvent(new KeyboardEvent('keydown', {
+                  key: '${toolbarShortcutKey}', code: 'Key${toolbarShortcutKey}',
+                  bubbles: true, cancelable: true,
+                  shiftKey: true, metaKey: mac, ctrlKey: !mac,
+                }));
+              })()
+            `,
+            awaitPromise: true,
+          },
+        }),
+      });
+      await waitForState(popupTargets, (targets) => targets.length === 0);
+    } finally {
+      await cdp.detach();
+    }
+  });
+
+  test('wheel scrolling stays inside the palette while it is open', async () => {
+    const initialScroll = 400;
+    await page.evaluate((top) => window.scrollTo(0, top), initialScroll);
+    const { frame, search, done } = await open();
+    const results = frame.locator('#results-viewport');
+    const pageScroll = () => page.evaluate(() => window.scrollY);
+    const wheel = async (delta) => {
+      await page.mouse.wheel(0, delta);
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    };
+
+    await results.hover();
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.fill(':act');
+    await results.hover();
+    await wheel(200);
+    await frame.waitForFunction(() => document.getElementById('results-viewport').scrollTop > 0);
+    await wheel(4000);
+    await frame.waitForFunction(() => {
+      const viewport = document.getElementById('results-viewport');
+      return viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+    });
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.hover();
+    await wheel(200);
+    await page.mouse.move(4, 4);
+    await wheel(200);
+    assert.equal(await pageScroll(), initialScroll);
+
+    await search.press('Escape');
+    await done();
+    await wheel(200);
+    await page.waitForFunction((top) => window.scrollY > top, initialScroll);
+  });
+
   test('overlay renders tab status, filters and accessible keyboard selection, then restores focus', async () => {
     await fixture('Beta');
     await page.bringToFront();
@@ -416,6 +506,35 @@ describe('Split view', () => {
 });
 
 describe('Settings', () => {
+  test('page background blur defaults on and follows the saved setting', async () => {
+    const checkBackdrop = async (expected) => {
+      const { frame, done } = await open();
+      const element = await frame.frameElement();
+      const filter = await element.evaluate((iframe) => {
+        const backdrop = iframe.previousElementSibling;
+        return backdrop ? getComputedStyle(backdrop).backdropFilter : 'none';
+      });
+      assert.equal(filter, expected);
+      await page.mouse.click(4, 4);
+      await done();
+    };
+
+    await checkBackdrop('blur(3px)');
+    const settings = await context.newPage();
+    await settings.goto(base + 'settings.html');
+    const blur = settings.getByRole('checkbox', { name: 'Blur page background' });
+    await blur.uncheck();
+    await settings.locator('#blur-background:enabled:not(:checked)').waitFor();
+    await settings.reload();
+    await settings.locator('#blur-background:enabled:not(:checked)').waitFor();
+    await checkBackdrop('none');
+
+    await settings.bringToFront();
+    await blur.check();
+    await settings.locator('#blur-background:enabled:checked').waitFor();
+    await checkBackdrop('blur(3px)');
+  });
+
   test('settings persist, validate keywords, and affect the next launcher', async () => {
     const settings = await context.newPage();
     await settings.goto(base + 'settings.html');

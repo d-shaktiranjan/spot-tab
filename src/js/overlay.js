@@ -1,5 +1,5 @@
 // executeScript serializes this function, so it must be self-contained.
-export function mountOverlay(url) {
+export function mountOverlay(url, blurBackground) {
   if (globalThis.spotTabDismiss) {
     globalThis.spotTabDismiss();
     return 'closed';
@@ -29,12 +29,18 @@ export function mountOverlay(url) {
     display: 'grid',
     'place-items': 'start center',
     background: 'transparent',
+    'touch-action': 'pinch-zoom',
     'box-sizing': 'border-box',
     'z-index': '2147483647',
   };
   for (const [name, value] of Object.entries(styles))
     host.style.setProperty(name, value, 'important');
   const shadow = host.attachShadow({ mode: 'closed' });
+  const backdrop = blurBackground ? document.createElement('div') : null;
+  if (backdrop) {
+    backdrop.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+    shadow.append(backdrop);
+  }
   const frame = document.createElement('iframe');
   const top = 'min(20dvh, max(12px, calc(100dvh - 420px)))';
   const availableHeight = `calc(100dvh - ${top} - 12px)`;
@@ -44,7 +50,7 @@ export function mountOverlay(url) {
   frame.allow = 'clipboard-write';
   frame.referrerPolicy = 'no-referrer';
   frame.style.cssText =
-    `width:min(620px,calc(100vw - 24px));height:${availableHeight};` +
+    `position:relative;width:min(620px,calc(100vw - 24px));height:${availableHeight};` +
     `margin-top:${top};border:0;border-radius:23px;` +
     'backdrop-filter:blur(9px) brightness(.66) saturate(110%);' +
     'box-shadow:0 24px 58px #0006,0 2px 10px #0005;' +
@@ -76,6 +82,7 @@ export function mountOverlay(url) {
       if (!shown) {
         shown = true;
         clearTimeout(timeout);
+        if (backdrop) backdrop.style.backdropFilter = 'blur(3px)';
         frame.style.opacity = '';
         ready('opened');
         frame.focus();
@@ -88,6 +95,13 @@ export function mountOverlay(url) {
   host.addEventListener('mousedown', (event) => {
     if (event.composedPath()[0] === host) close();
   });
+  host.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey) event.preventDefault();
+    },
+    { passive: false },
+  );
   document.documentElement.append(host);
   host.showPopover?.();
   frame.focus();

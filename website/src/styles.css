@@ -210,6 +210,9 @@
 #demo::backdrop {
   background: transparent;
 }
+#demo[data-ready]::backdrop {
+  backdrop-filter: blur(3px);
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

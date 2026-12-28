@@ -28,6 +28,7 @@ beforeEach(() => {
   const record = recordCalls(calls);
   globalThis.chrome = {
     ...listeners,
+    runtime: { ...listeners.runtime, sendMessage: async () => undefined },
     action: {
       ...listeners.action,
       setPopup: record('popup'),
@@ -129,6 +130,17 @@ test('always top right updates popup and bypasses overlay injection', async () =
   await setImmediate();
   const popup = ['popup', { popup: 'src/html/palette.html' }];
   assert.deepEqual(calls, [popup, popup, ['open', { windowId: 2 }]]);
+});
+
+test('the shortcut dismisses an existing toolbar popup in the active window', async () => {
+  chrome.storage.local.get = async () => ({ alwaysTopRight: true });
+  chrome.runtime.sendMessage = recordCalls(calls)('dismiss', true);
+  chrome.commands.onCommand.emit('open-spot-tab', active);
+  await setImmediate();
+  assert.deepEqual(calls, [
+    ['popup', { popup: 'src/html/palette.html' }],
+    ['dismiss', { type: 'dismiss-toolbar-popup', windowId: 2 }],
+  ]);
 });
 
 test('switching refuses a previous tab moved to another window', async () => {

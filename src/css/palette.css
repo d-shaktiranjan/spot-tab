@@ -26,6 +26,10 @@
 :root.glass-overlay {
   background: transparent;
 }
+:root.glass-overlay,
+.glass-overlay body {
+  overscroll-behavior: contain;
+}
 * {
   box-sizing: border-box;
 }

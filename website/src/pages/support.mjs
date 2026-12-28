@@ -3,6 +3,10 @@ import { disclosureChevron } from './layout.mjs';
 
 const faqs = [
   [
+    'How do I turn off the page blur?',
+    'Page blur is on by default for the centered palette on regular webpages only. Browser pages such as New Tab, History, and browser settings use the toolbar popup. Turn off <strong>Blur page background</strong> under <strong>Spot Tab settings → Palette appearance</strong>.',
+  ],
+  [
     'Can I reopen a tab I closed by mistake?',
     'Choose <strong>Reopen closed tab</strong> in the palette to restore the most recently closed individual tab.',
   ],

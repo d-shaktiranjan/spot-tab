@@ -52,6 +52,21 @@
         </div>
         <div class="setting-row">
           <div>
+            <label for="blur-background">Blur page background</label>
+            <p id="blur-background-help">
+              Applies only to the centered palette on regular webpages.
+            </p>
+            <p id="blur-background-status" role="status" hidden></p>
+          </div>
+          <input
+            id="blur-background"
+            type="checkbox"
+            aria-describedby="blur-background-help"
+            disabled
+          />
+        </div>
+        <div class="setting-row">
+          <div>
             <label for="show-tab-count">Show total tab count</label>
             <p id="tab-count-help">Show the total next to the launcher’s search field.</p>
             <p id="tab-count-status" role="status" hidden></p>

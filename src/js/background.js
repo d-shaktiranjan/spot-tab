@@ -44,7 +44,10 @@ async function openPalette(tab) {
   const [active] = tab ? [tab] : await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!active) return;
 
-  const { alwaysTopRight } = await chrome.storage.local.get(toolbarPreference);
+  const { alwaysTopRight, blurBackground } = await chrome.storage.local.get({
+    ...toolbarPreference,
+    blurBackground: defaultPreferences.blurBackground,
+  });
   if (alwaysTopRight) {
     await chrome.action.setPopup({ popup: palettePath });
     await openToolbarPopup(active);
@@ -63,7 +66,7 @@ async function openPalette(tab) {
     const [result] = await chrome.scripting.executeScript({
       target: { tabId: active.id },
       func: mountOverlay,
-      args: [url.href],
+      args: [url.href, blurBackground],
     });
     if (result.result === 'opened') return;
     if (result.result === 'closed') {
@@ -80,6 +83,11 @@ async function openPalette(tab) {
 }
 
 async function openToolbarPopup(active) {
+  const dismissed = await chrome.runtime
+    .sendMessage({ type: 'dismiss-toolbar-popup', windowId: active.windowId })
+    .catch(() => false);
+  if (dismissed) return;
+
   try {
     await chrome.action.openPopup({ windowId: active.windowId });
   } catch {

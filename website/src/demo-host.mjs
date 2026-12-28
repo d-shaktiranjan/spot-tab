@@ -16,10 +16,8 @@ function open(event) {
 }
 
 function close() {
-  if (dialog.open) dialog.close();
-}
-
-function resetDialog() {
+  if (!dialog.open) return;
+  dialog.close();
   dialog.removeAttribute('data-ready');
   frame.removeAttribute('src');
   if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
@@ -71,7 +69,10 @@ preview.addEventListener('load', () =>
 document
   .querySelectorAll('[data-open-demo]')
   .forEach((button) => button.addEventListener('click', open));
-dialog.addEventListener('close', resetDialog);
+dialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  close();
+});
 dialog.addEventListener('click', (event) => {
   if (event.target === dialog) close();
 });

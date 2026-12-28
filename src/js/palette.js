@@ -15,6 +15,7 @@ import {
 import { makeResultRow } from './palette-results.js';
 import { defaultPreferences } from './preferences.js';
 import { findTabs, getTabHost, newTabAction, parseSearch, searchFilters } from './search.js';
+import { parseShortcut, matchesShortcut } from './shortcuts.js';
 import { batchTabActions, changeTabZoom, moveTab, reopenClosedTab } from './tab-actions.js';
 
 const launch = await chrome.runtime.sendMessage({ type: 'palette-init' }).catch(() => null);
@@ -36,6 +37,24 @@ const privateWindow = chrome.extension.inIncognitoContext;
 const { tabId: sourceTabId, windowId: sourceWindowId, overlay, recentTabIds } = launch;
 document.documentElement.classList.toggle('glass-overlay', overlay);
 document.body.classList.toggle('toolbar-popup', !overlay);
+
+let toolbarShortcut;
+if (!overlay) {
+  // Chromium can deliver the shortcut to either the focused popup or the service worker.
+  chrome.commands
+    .getAll()
+    .then((commands) => {
+      toolbarShortcut = parseShortcut(
+        commands.find(({ name }) => name === 'open-spot-tab')?.shortcut,
+      );
+    })
+    .catch(() => {});
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message.type !== 'dismiss-toolbar-popup' || message.windowId !== sourceWindowId) return;
+    respond(true);
+    setTimeout(dismiss, 0);
+  });
+}
 
 let tabs = [];
 let previousTab;
@@ -694,7 +713,13 @@ batchToggle.addEventListener('click', () => {
 });
 batchActions.addEventListener('click', openBatchActions);
 document.addEventListener('keydown', (event) => {
-  if (event.isComposing || busy) return;
+  if (event.isComposing) return;
+  if (matchesShortcut(toolbarShortcut, event)) {
+    event.preventDefault();
+    if (!event.repeat) dismiss();
+    return;
+  }
+  if (busy) return;
   if (
     activePrefix &&
     !steps.length &&

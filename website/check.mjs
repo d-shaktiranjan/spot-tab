@@ -100,6 +100,7 @@ for (const text of [
   'id="palette-position"',
   'Palette appearance',
   'Always open in the top-right',
+  'Blur page background',
   'Keyboard &amp; Mouse → Shortcuts → Extensions',
   '/issues/new?template=bug_report.yml',
   '/issues/new?template=feature_request.yml',
@@ -107,6 +108,7 @@ for (const text of [
   assert.ok(support.includes(text), text);
 }
 assert.doesNotMatch(guide, /Quick Commands|Always open in the top-right|may ask for site access/);
+assert.match(guide, /<strong>Blur page background<\/strong>/);
 for (const fragment of ['shortcut-conflicts', 'palette-position', 'split-view']) {
   assert.ok(guide.includes(`href="../support/#${fragment}"`));
   assert.ok(support.includes(`id="${fragment}"`));
